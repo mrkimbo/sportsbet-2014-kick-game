@@ -5,7 +5,7 @@
  * Time: 16:37
  */
 
-/* global Phaser, log */
+/* global Phaser, log, i, utils */
 
 // This example uses the Phaser 2.0.4 framework
 
@@ -74,6 +74,7 @@
     create: function() {
 
       this.createGround();
+      this.createPlayer();
       this.createGameElements();
 
       // Show FPS
@@ -102,17 +103,45 @@
       this.ground.body.immovable = true;
     },
 
-    createGameElements: function() {
+    createPlayer: function() {
 
-      // Player:
-      this.player = this.game.add.sprite(
-        -50, this.ground.y, 'player', 'aus_player_1.png'
+      this.player = {};
+      this.player.group = game.add.group();
+      this.player.leftArm = this.player.group.create(
+        23, 25, 'player', 'aus_player_3.png'
       );
-      this.player.y -= this.player.height;
+      this.player.leftArm.anchor.setTo(1,0);
+      this.player.rightLeg = this.player.group.create(
+        20, 75, 'player', 'aus_player_5.png'
+      );
+      this.player.rightLeg.anchor.setTo(1,0);
+      this.player.torso = this.player.group.create(
+        0, 0, 'player', 'aus_player_1.png'
+      );
+      this.player.head = this.player.group.create(
+        22, 34, 'player', 'aus_player_7.png'
+      );
+      this.player.head.anchor.setTo(0,1);
+      this.player.rightArm = this.player.group.create(
+        13, 30, 'player', 'aus_player_2.png'
+      );
+      this.player.rightArm.anchor.setTo(0,0);
+
+      // Position player:
+      this.player.group.position.set(
+        -30,this.ground.y - this.player.torso.height
+      );
+
+      this.player.group.width = this.player.torso.width;
+      this.player.group.height = this.player.torso.height;
+    },
+
+    createGameElements: function() {
 
       // Ball:
       this.ball = this.game.add.sprite(
-        this.player.x + this.player.width + 10, -20, 'sprites', 'football.png'
+        this.player.group.x + this.player.width + 10, -20,
+        'sprites', 'football.png'
       );
       this.ball.anchor.setTo(0.5, 0.5);
       game.physics.enable(this.ball, Phaser.Physics.ARCADE);
@@ -120,6 +149,7 @@
       this.ball.kill();
 
       // Targets:
+      // ToDo: create target group
       var target, i;
       this.targets = [];
       for(i=0; i<3; i++) {
@@ -133,9 +163,10 @@
       }
 
       // Power Gauge:
+      // ToDo: create power meter
       var bmp = this.game.add.bitmapData(300,50);
       bmp.fill(200,0,0,1);
-      this.gauge = game.add.sprite(
+      this.powerMeter = game.add.sprite(
         Math.round((this.game.width-bmp.width) *0.5),
         game.height, bmp
       );
@@ -145,21 +176,20 @@
       log(this + '::intro()');
 
       // show player:
-      game.add.tween(this.player).to(
+      game.add.tween(this.player.group).to(
         {x: 100}, 500, Phaser.Easing.Bounce.Out, true
       );
 
       // show targets:
       this.targets.forEach(function(target, idx) {
-        log(target);
         game.add.tween(target).to(
           {x: game.width - 100}, 400,
           Phaser.Easing.Bounce.Out, true, 500 + (100*idx)
         );
       }, this);
 
-      // show gauge:
-      game.add.tween(this.gauge).to(
+      // show powerMeter:
+      game.add.tween(this.powerMeter).to(
         {y: game.height - 70}, 500, Phaser.Easing.Bounce.Out, true, 1000
       ).onComplete.add(this.reset, this);
     },
@@ -167,18 +197,20 @@
     kick: function() {
 
       // if ball is active, ignore shoot request:
-      if(this.ballLocked) {
-        log(this + '::kick() - ballLocked');
-        return;
-      }
-
+      if(this.ballLocked) return;
+      this.ballLocked = true;
       log(this + '::kick()');
 
-      // lock and reset ball properties for kick:
-      this.ballLocked = true;
+      // reset ball properties for kick:
       this.ball.body.allowGravity = true;
       this.ball.checkWorldBounds = true;
       this.ball.revive();
+
+      // animate leg:
+      game.add.tween(this.player.rightLeg)
+        .to({rotation: Phaser.Math.degToRad(-100)},
+            200, Phaser.Easing.Linear.None, true
+      ).yoyo(true);
 
       // set angle of kick:
       // ToDo: Set angle according to power meter
@@ -216,11 +248,14 @@
     reset: function() {
       log(this + '::reset()');
 
-      this.ball.reset(this.player.x + this.player.width + 10, -20);
+      this.ball.revive();
+      this.ball.reset(this.player.group.x + this.player.group.width + 10, -20);
       this.ball.checkWorldBounds = false;
       this.ball.body.allowGravity = false;
-      this.ballTween = game.add.tween(this.ball)
-        .to({y: this.ground.y-this.ball.height *0.5}, 1000, Phaser.Easing.Bounce.Out,true)
+
+      game.add.tween(this.ball)
+        .to({y: this.ground.y - this.ball.height * 0.5},
+            1000, Phaser.Easing.Bounce.Out, true)
         .onComplete.add(this.onResetComplete,this);
     },
 
@@ -264,7 +299,9 @@
       x = this.KICK_SPEED * t * Math.cos(theta) * correctionFactor;
       y = this.KICK_SPEED * t * Math.sin(theta) * correctionFactor -
         0.5 * this.GRAVITY * t * t;
-      this.bitmap.context.fillRect(x + this.player.x, this.player.y - y, 3, 3);
+      this.bitmap.context.fillRect(
+        x + this.player.group.x, this.player.group.y - y, 3, 3
+      );
       if (y < -15) break;
     }
 
@@ -357,6 +394,13 @@
   GameState.prototype.render = function() {
     //game.debug.body(this.ball);
     //game.debug.body(this.ground);
+
+    //game.debug.spriteBounds(this.player.torso, 0xCC0000, false);
+    //game.debug.spriteBounds(this.player.leftArm, 0xCC0000, false);
+    //game.debug.spriteBounds(this.player.rightArm, 0xCC0000, false);
+    //game.debug.spriteBounds(this.player.rightLeg, 0xCC0000, false);
+    //game.debug.spriteBounds(this.player.head, 0xCC0000, false);
+
   };
 
 
