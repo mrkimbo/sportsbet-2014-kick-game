@@ -1,0 +1,20 @@
+{
+  "name": "KickerGame",
+  "description": "Kicker Game for World Cup",
+  "created": "Tue May 27 2014 12:54:16 GMT+1000 (EST)",
+  "main": "gruntfile.js",
+  "homepage": "http://www.sportsbet.com.au",
+  "dependencies": {},
+  "devDependencies": {
+    "grunt": "0.4.x",
+    "grunt-contrib-copy": "0.5.x",
+    "grunt-contrib-clean": "0.5.x",
+    "matchdep": "0.3.x"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": "",
+  "author": "Kim Holland - blogstuff@tripleaxis.com",
+  "license": "BSD"
+}
