@@ -1,44 +1,100 @@
 {"frames": {
 
-"aussie_peter_hit_target.png":
+"button.png":
 {
-	"frame": {"x":2,"y":2,"w":309,"h":206},
+	"frame": {"x":174,"y":2,"w":52,"h":52},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":52,"h":52},
+	"sourceSize": {"w":52,"h":52}
+},
+"click_and_hold.png":
+{
+	"frame": {"x":2,"y":56,"w":112,"h":43},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":112,"h":43},
+	"sourceSize": {"w":112,"h":43}
+},
+"dude.png":
+{
+	"frame": {"x":2,"y":118,"w":309,"h":206},
 	"rotated": false,
 	"trimmed": false,
 	"spriteSourceSize": {"x":0,"y":0,"w":309,"h":206},
 	"sourceSize": {"w":309,"h":206}
 },
-"chile_target.png":
-{
-	"frame": {"x":313,"y":2,"w":45,"h":45},
-	"rotated": false,
-	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":45},
-	"sourceSize": {"w":45,"h":45}
-},
 "football.png":
 {
-	"frame": {"x":360,"y":2,"w":29,"h":29},
+	"frame": {"x":2,"y":2,"w":29,"h":29},
 	"rotated": false,
 	"trimmed": false,
 	"spriteSourceSize": {"x":0,"y":0,"w":29,"h":29},
 	"sourceSize": {"w":29,"h":29}
 },
-"indicator.png":
+"gradient.png":
 {
-	"frame": {"x":391,"y":2,"w":12,"h":10},
+	"frame": {"x":2,"y":101,"w":294,"h":15},
 	"rotated": false,
 	"trimmed": false,
-	"spriteSourceSize": {"x":0,"y":0,"w":12,"h":10},
-	"sourceSize": {"w":12,"h":10}
+	"spriteSourceSize": {"x":0,"y":0,"w":294,"h":15},
+	"sourceSize": {"w":294,"h":15}
+},
+"made.png":
+{
+	"frame": {"x":228,"y":2,"w":67,"h":17},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":67,"h":17},
+	"sourceSize": {"w":67,"h":17}
+},
+"power_meter.png":
+{
+	"frame": {"x":2,"y":326,"w":310,"h":23},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":310,"h":23},
+	"sourceSize": {"w":310,"h":23}
+},
+"release.png":
+{
+	"frame": {"x":116,"y":56,"w":115,"h":31},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":115,"h":31},
+	"sourceSize": {"w":115,"h":31}
+},
+"target_low.png":
+{
+	"frame": {"x":80,"y":2,"w":45,"h":45},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":45},
+	"sourceSize": {"w":45,"h":45}
+},
+"target_mid.png":
+{
+	"frame": {"x":127,"y":2,"w":45,"h":45},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":45},
+	"sourceSize": {"w":45,"h":45}
+},
+"target_top.png":
+{
+	"frame": {"x":33,"y":2,"w":45,"h":45},
+	"rotated": false,
+	"trimmed": false,
+	"spriteSourceSize": {"x":0,"y":0,"w":45,"h":45},
+	"sourceSize": {"w":45,"h":45}
 }},
 "meta": {
 	"app": "http://www.codeandweb.com/texturepacker ",
 	"version": "1.0",
 	"image": "sprites.png",
 	"format": "RGBA8888",
-	"size": {"w":405,"h":210},
+	"size": {"w":314,"h":351},
 	"scale": "1",
-	"smartupdate": "$TexturePacker:SmartUpdate:133ab1a3bc599a4c64c411e89367eea9:ed92407b0b4f42f0681f2f927be8dea5:1eabdf11f75e3a4fe3147baf7b5be24b$"
+	"smartupdate": "$TexturePacker:SmartUpdate:e958634ca69a6606f9f910c21e6b1f9a:18486cca47322e78807aba81dd47e0e0:1eabdf11f75e3a4fe3147baf7b5be24b$"
 }
 }
