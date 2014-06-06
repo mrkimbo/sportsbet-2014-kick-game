@@ -70363,7 +70363,7 @@ Solver.ISLAND = 2;
 
 },{"../events/EventEmitter":26,"../utils/Utils":47}],45:[function(require,module,exports){
 var TupleDictionary = require('./TupleDictionary');
-var Utils = require('./Utils');
+var Utils = require('./utils');
 
 module.exports = OverlapKeeper;
 
@@ -70532,7 +70532,7 @@ OverlapKeeperRecord.prototype.set = function(bodyA, shapeA, bodyB, shapeB){
 };
 
 },{"./TupleDictionary":46,"./Utils":47}],46:[function(require,module,exports){
-var Utils = require('./Utils');
+var Utils = require('./utils');
 
 module.exports = TupleDictionary;
 
@@ -71081,7 +71081,7 @@ var  GSSolver = require('../solver/GSSolver')
 ,    RevoluteConstraint = require('../constraints/RevoluteConstraint')
 ,    PrismaticConstraint = require('../constraints/PrismaticConstraint')
 ,    GearConstraint = require('../constraints/GearConstraint')
-,    pkg = require('../../package.json')
+,    pkg = require('../../../package.json')
 ,    Broadphase = require('../collision/Broadphase')
 ,    SAPBroadphase = require('../collision/SAPBroadphase')
 ,    Narrowphase = require('../collision/Narrowphase')
