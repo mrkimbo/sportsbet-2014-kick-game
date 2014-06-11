@@ -274,7 +274,7 @@
         );
         target.anchor.setTo(0.5, 0.5);
         // reduce size of physics body to make it harder to hit:
-        target.body.setSize(5, target.height * 0.5, 0, 0);
+        target.body.setSize(5, target.height * 0.75, 0, 0);
         target.body.allowGravity = false;
         target.body.immovable = true;
         target.scale.x = 0;
@@ -290,8 +290,8 @@
       this.ball.anchor.setTo(0.5, 0.5);
       game.physics.enable(this.ball, Phaser.Physics.ARCADE);
       this.ball.body.setSize(
-          this.ball.width * 0.5,
-          this.ball.height * 0.5
+        this.ball.width * 0.5,
+        this.ball.height * 0.5
       );
       this.ball.events.onOutOfBounds.add(this.onBallOutOfBounds, this);
       this.ball.kill();
@@ -649,6 +649,7 @@
       this.ball.revive();
       this.ball.reset(this.ball.startPos.x, -20);
       this.ball.rotation = 0;
+      this.ball.scale.setTo(1);
       this.ball.checkWorldBounds = false;
       this.ball.body.allowGravity = false;
 
@@ -679,20 +680,24 @@
 
   };
 
-  GameState.prototype.redrawTrail = function() {
+  GameState.prototype.updateBall = function() {
     this.trailBMP.clear();
     if(this.gameState !== Config.STATE.KICK) return;
 
-    log(this + '::redrawTrail()');
+    // Shrink ball as is nears targets:
+    var shrinkage = 0.15;
+    var s = (this.targetGroup.x - this.ball.x) /
+      (this.targetGroup.x - this.ball.startPos.x);
+    this.ball.scale.setTo(1-shrinkage + (shrinkage * s));
 
-    var gradient = this.trailBMP.context.createLinearGradient(
+    /*var gradient = this.trailBMP.context.createLinearGradient(
       0,0,this.ball.x,this.trailBMP.height
     );
     gradient.addColorStop(0,'rgba(255,255,255,0)');
     gradient.addColorStop(1,'rgba(255,255,255,1)');
-    this.trailBMP.context.fillStyle = gradient;
+    this.trailBMP.context.fillStyle = gradient;*/
 
-    this.trailBMP.context.fillRect(0, 0, this.ball.x, this.trailBMP.height);
+    //this.trailBMP.context.fillRect(0, 0, this.ball.x, this.trailBMP.height);
     //this.trailBMP.bezierCurveTo();
   };
 
@@ -716,7 +721,7 @@
 
     // ToDo: Add ball trail effect
     // ToDo: Add ball shrink nearer target.
-    //this.redrawTrail();
+    this.updateBall();
 
     // Update power indicator:
     //this.updatePowerIndicator();
