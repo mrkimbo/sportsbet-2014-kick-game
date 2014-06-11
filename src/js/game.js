@@ -7,7 +7,7 @@
 
 /* global Phaser, log */
 
-// This example uses the Phaser 2.0.4 framework
+// Dependencies: Phaser 2.0.4 framework
 
 // Copyright © 2014 John Watson
 // Licensed under the terms of the MIT License
@@ -179,8 +179,13 @@
         'kick',
         ['player_6.png', 'player_5.png', 'player_4.png', 'player_3.png',
          'player_2.png', 'player_1.png', 'player_0.png', 'player_7.png',
-         'player_8.png', 'player_9.png', 'player_8.png', 'player_7.png'],
+         'player_8.png', 'player_9.png'],
         24, false, false);
+      this.player.animations.add(
+        'return', [
+          'player_9.png', 'player_8.png', 'player_7.png', 'player_0.png'
+        ], 8, false, false
+      );
 
       // set initial frame:
       this.player.animations.play('idle');
@@ -362,7 +367,9 @@
         function(sprite, anim) {
           if(anim.name !== 'kick') return;
 
-          this.player.animations.play('idle');
+          setTimeout(function() {
+            this.player.animations.play('return');
+          }.bind(this), 500);
 
         }, this
       );
@@ -461,6 +468,11 @@
         this.ball.body.allowGravity = true;
         this.ball.checkWorldBounds = true;
         this.ball.revive();
+
+        // rotate ball during kick:
+        game.add.tween(this.ball)
+          .to({rotation: Phaser.Math.degToRad(-720)},
+              1000, Phaser.Easing.Linear.None, true);
 
         // add velocity vector to ball to set it moving:
         this.ball.body.velocity.set(
@@ -636,6 +648,7 @@
       // reset ball properties:
       this.ball.revive();
       this.ball.reset(this.ball.startPos.x, -20);
+      this.ball.rotation = 0;
       this.ball.checkWorldBounds = false;
       this.ball.body.allowGravity = false;
 
@@ -644,6 +657,11 @@
         .to({y: this.ground.y - this.ball.height * 0.5},
             1000, Phaser.Easing.Bounce.Out, true)
         .onComplete.add(this.onResetComplete,this);
+
+      // ball rotation during drop:
+      game.add.tween(this.ball)
+        .to({rotation: Phaser.Math.degToRad(-360)},
+            1000, Phaser.Easing.Quadratic.Out, true);
     },
 
     onResetComplete: function() {
@@ -697,6 +715,7 @@
     }, this);
 
     // ToDo: Add ball trail effect
+    // ToDo: Add ball shrink nearer target.
     //this.redrawTrail();
 
     // Update power indicator:
