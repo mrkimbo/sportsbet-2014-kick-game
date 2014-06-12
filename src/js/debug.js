@@ -13,12 +13,13 @@ function gameDebug() {
   //game.debug.body(this.targetGroup.getAt(1));
   //game.debug.body(this.targetGroup.getAt(2));
 
+  //game.debug.spriteBounds(this.sign);
+
   //game.debug.spriteBounds(this.player.torso, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.leftArm, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.rightArm, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.rightLeg, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.head, 0xCC0000, false);
-
 }
 
 // ------------------------------- SCRATCH PAD ------------------------------ //
