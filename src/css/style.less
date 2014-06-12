@@ -18,15 +18,35 @@ body {
   width      : 900px;
   height     : 250px;
 
-  background : url('../img/background.png') no-repeat;
+  background : url('../img/background.jpg') no-repeat;
+
+  text-align : center;
 }
 
 #kicker {
   .static();
-  width      : 900px;
-  height     : 250px;
+  width  : 900px;
+  height : 250px;
 
   & > * {
     .static();
+  }
+}
+
+#loader {
+  position    : absolute;
+  left        : 430px;
+  top         : 210px;
+
+  color       : #CCCC00;
+  font-family : 'Open Sans', sans-serif;
+  font-size   : 12px;
+  font-weight : 600;
+  text-shadow : 0 0 1px rgba(0, 0, 0, 0.5);
+  text-align  : center;
+  line-height : 14px;
+
+  p {
+    margin : 0;
   }
 }
