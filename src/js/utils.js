@@ -5,8 +5,6 @@
  * Time: 11:23 AM
  */
 
-// ToDo: Strip out unused utils before final build
-
 (function(){
 
   'use strict';

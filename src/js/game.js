@@ -26,6 +26,8 @@
     ALLOW_RETINA: false,
     USE_RETINA: false,
 
+    MAX_LIVES: 4,
+
     KICK_RANGE: {
       min: Phaser.Math.degToRad(-5),
       max: Phaser.Math.degToRad(-38)
@@ -95,6 +97,7 @@
   var GameState = function() {
 
     this.score      = 0;
+    this.lives      = 0;
     this.powerTween = null;
     this.gameState  = Config.STATE.INTRO;
     this.trailPool  = null;
@@ -134,6 +137,7 @@
     create: function() {
 
       this.createGround();
+      this.createLifeMeter();
       this.createPlayer();
       this.createPowerMeter();
       this.createTargets();
@@ -157,6 +161,7 @@
       // enable gravity:
       game.physics.arcade.gravity.y = Config.GRAVITY;
 
+      this.resetGame();
       this.playIntro();
     },
 
@@ -168,6 +173,20 @@
       game.physics.enable(this.ground, Phaser.Physics.ARCADE);
       this.ground.body.allowGravity = false;
       this.ground.body.immovable = true;
+    },
+
+    createLifeMeter: function() {
+
+      this.lifeMeter = game.add.group();
+      this.lifeMeter.position.setTo(52, 25);
+      this.lifeMeter.startX = this.lifeMeter.x;
+
+      var life, gap = 4, i = Config.MAX_LIVES-1;
+      while(i--) {
+        life = this.lifeMeter.create(0, 0, 'sprites', 'football.png');
+        life.anchor.setTo(0.5, 0.5);
+        life.x = (life.width * i) + (gap * i);
+      }
     },
 
     createPlayer: function() {
@@ -183,7 +202,7 @@
         ['player_6.png', 'player_5.png', 'player_4.png', 'player_3.png',
          'player_2.png', 'player_1.png', 'player_0.png', 'player_7.png',
          'player_8.png', 'player_9.png'],
-        24, false, false);
+        60, false, false);
       this.player.animations.add(
         'return', [
           'player_9.png', 'player_8.png', 'player_7.png', 'player_0.png'
@@ -319,21 +338,6 @@
 
     createGameElements: function() {
 
-      // ScoreBoard:
-      /*this.scoreBoard = game.add.group();
-      var bg = game.add.graphics(0, 0);
-      bg.lineStyle(1, 0xFFFFFF, 0.5);
-      bg.beginFill(0x000000);
-      bg.drawRect(0, 0, 100, 20);
-      bg.endFill();
-      this.scoreBoard.bg = this.scoreBoard.add(bg);
-
-      var style = { font: '16px Open Sans', fill: '#FFFFFF' };
-      this.scoreBoard.label = this.scoreBoard.add(
-        game.add.text(4, 0, '0', style)
-      );
-      this.scoreBoard.position.setTo(15, 15);*/
-
       // Win/Lose Dude:
       this.dude = game.add.group();
       this.dude.body = this.dude.create(
@@ -347,15 +351,13 @@
       this.dude.visible = false;
 
       // Miss sign:
-      this.sign = game.add.sprite(game.width + 200, game.height, 'sign');
-      this.sign.anchor.setTo(0.5, 0.5);
-      this.sign.y -= 110;
+      this.sign = game.add.sprite(game.width, game.height - 240, 'sign');
       this.sign.hidePos = new Phaser.Point(
-        game.width + 200,
+        game.width,
         this.sign.y
       );
       this.sign.showPos = new Phaser.Point(
-        game.width - 70,
+        game.width - 160,
         this.sign.y
       );
       this.sign.visible = false;
@@ -363,25 +365,13 @@
 
     addListeners: function() {
       // wire up power-meter button:
-      this.powerMeter.button.inputEnabled = true;
-      this.powerMeter.button.events.onInputOver.add(this.showHandCursor, this);
-      this.powerMeter.button.events.onInputOut.add(this.hideHandCursor, this);
-      this.powerMeter.button.events.onInputDown.add(this.startPowerMeter, this);
-      this.powerMeter.button.events.onInputUp.add(this.kick, this);
+      var btn = this.powerMeter.button;
 
-      this.powerMeter.button.input.enabled = false;
-
-      // add kick animation event listener:
-      this.player.events.onAnimationComplete.add(
-        function(sprite, anim) {
-          if(anim.name !== 'kick') return;
-
-          setTimeout(function() {
-            this.player.animations.play('return');
-          }.bind(this), 500);
-
-        }, this
-      );
+      btn.inputEnabled = true;
+      btn.events.onInputOver.add(this.showHandCursor, this);
+      btn.events.onInputOut.add(this.hideHandCursor, this);
+      btn.events.onInputDown.add(this.onPowerMeterClick, this);
+      btn.input.enabled = false;
     },
 
 
@@ -404,10 +394,25 @@
         );
       }, this);
 
-      // show powerMeter:
+      // show powerMeter and start the balls rolling on complete:
       game.add.tween(this.powerMeter).to(
         {y: game.height - 50}, 500, Phaser.Easing.Bounce.Out, true, 1000
-      ).onComplete.add(this.reset, this);
+      ).onComplete.add(this.loseLife, this);
+    },
+
+    onPowerMeterClick: function() {
+      switch(this.gameState) {
+        case Config.STATE.IDLE:
+          this.startPowerMeter();
+          break;
+
+        case Config.STATE.POWER:
+          this.kick();
+          break;
+
+        default:
+          return;
+      }
     },
 
     startPowerMeter: function() {
@@ -459,6 +464,11 @@
       this.hideInstructions();
       this.powerTween.stop();
 
+      // reset ball properties for kick:
+      this.ball.body.allowGravity = true;
+      this.ball.checkWorldBounds = true;
+      this.ball.revive();
+
       // play kick animation, but set initial frame to match leg position:
       var idx = this.player.frame;
       this.player.animations.play('kick');
@@ -471,23 +481,21 @@
       // FIXED ANGLE FOR TESTING:
       //angle = Phaser.Math.degToRad(-22); // mid target
 
+      // rotate ball during kick:
+      game.add.tween(this.ball)
+        .to({rotation: Phaser.Math.degToRad(-720)},
+            1000, Phaser.Easing.Linear.None, true);
+
+      // add velocity vector to ball to set it moving:
+      this.ball.body.velocity.set(
+        Math.cos(angle) * Config.KICK_SPEED,
+        Math.sin(angle) * Config.KICK_SPEED
+      );
+
+      // queue up return animation:
       setTimeout(function() {
-        // reset ball properties for kick:
-        this.ball.body.allowGravity = true;
-        this.ball.checkWorldBounds = true;
-        this.ball.revive();
-
-        // rotate ball during kick:
-        game.add.tween(this.ball)
-          .to({rotation: Phaser.Math.degToRad(-720)},
-              1000, Phaser.Easing.Linear.None, true);
-
-        // add velocity vector to ball to set it moving:
-        this.ball.body.velocity.set(
-          Math.cos(angle) * Config.KICK_SPEED,
-          Math.sin(angle) * Config.KICK_SPEED
-        );
-      }.bind(this), 50*(6/idx));
+        this.player.animations.play('return');
+      }.bind(this), 500);
     },
 
     onBallOutOfBounds: function() {
@@ -507,11 +515,6 @@
       this.showTargetHit(idx);
       this.addScore(Config.TARGET_VALUE);
       this.showDude(Config.RESULT.HIT);
-    },
-
-    addScore: function(amt) {
-      this.score += amt;
-      //this.scoreBoard.label.text = this.score;
     },
 
     showTargetHit: function(targetIdx)
@@ -559,8 +562,10 @@
     showMissSign: function() {
       this.sign.visible = true;
       game.add.tween(this.sign)
-        .to({x: this.sign.showPos.x, rotation:Phaser.Math.degToRad(-30)},
-            300, Phaser.Easing.Back.Out, true, 200);
+        .to({x: this.sign.showPos.x},
+            150, Phaser.Easing.Quadratic.Out, true, 200)
+        .to({x: this.sign.showPos.x+10, y: this.sign.showPos.y + 2},
+            100, Phaser.Easing.Quadratic.InOut, true, 0, 10, true);
 
       // hide sign after 1.5 secs:
       setTimeout(this.hideMissSign.bind(this), 1500);
@@ -569,28 +574,18 @@
     hideMissSign: function() {
       // hide sign and trigger reset:
       game.add.tween(this.sign)
-        .to({x: this.sign.hidePos.x, rotation:Phaser.Math.degToRad(0)},
+        .to({x: this.sign.hidePos.x, y: this.sign.hidePos.y},
             400, Phaser.Easing.Quadratic.In, true)
         .onComplete.add(
         function() {
           this.sign.visible = false;
-          this.reset();
+          this.loseLife();
         }, this);
     },
 
     showDude: function(type) {
       log(this + '::showDude(' + type + ')');
       this.dude.visible = true;
-
-      switch(type) {
-        case Config.RESULT.HIT:
-          // ToDo: update dude state for hit
-          break;
-
-        case Config.RESULT.MISS:
-          // ToDo: update dude state for miss
-          break;
-      }
 
       // bring on the big man!
       game.add.tween(this.dude)
@@ -614,6 +609,65 @@
           this.dude.visible = false;
           this.reset();
         }, this);
+    },
+
+    showEndScreen: function() {
+
+      log(this + '::showEndScreen()');
+
+      // ToDo: Add End Screen Overlay. Positioned over PowerMeter.
+
+      this.resetGame();
+      this.loseLife();
+    },
+
+
+
+
+
+    addScore: function(amt) {
+      this.score += amt;
+    },
+
+    loseLife: function() {
+      this.lives--;
+
+      log(this + '::loseLife() - remaining: ' + this.lives);
+
+      if(this.lives === 0) {
+        this.showEndScreen();
+        return;
+      }
+
+      // destroy life:
+      var deadItem = this.lifeMeter.getFirstAlive();
+      var spd = 300;
+
+      // shift life container over by 1 ball width:
+      game.add.tween(this.lifeMeter)
+        .to({x: this.lifeMeter.x + deadItem.width + 3},
+            spd, Phaser.Easing.Linear.None, true)
+        .onComplete.add(
+        function() {
+          // kill life and place ball:
+          deadItem.kill();
+          this.ball.revive();
+          this.ball.y = this.lifeMeter.y;
+          this.ball.rotation = deadItem.rotation;
+          this.reset();
+        }, this);
+
+      // rotate all remaining lives:
+      var rot = Phaser.Math.degToRad(100);
+      this.lifeMeter.forEachAlive(function(life) {
+        game.add.tween(life)
+          .to({rotation: life.rotation + rot},
+              spd, Phaser.Easing.Linear.None, true);
+      }, this);
+    },
+
+    hasRemainingLives: function() {
+      return this.lifeMeter.countLiving() > 0;
     },
 
     showHandCursor: function() {
@@ -674,14 +728,18 @@
       this.gameState = Config.STATE.RESET;
 
       // reset ball properties:
-      this.ball.revive();
-      this.ball.reset(this.ball.startPos.x, -20);
-      this.ball.rotation = 0;
+      if(!this.ball.alive) {
+        this.ball.revive();
+        this.ball.y = -20;
+      }
+      this.ball.reset(this.ball.startPos.x, this.ball.y);
       this.ball.scale.setTo(1);
       this.ball.checkWorldBounds = false;
       this.ball.body.allowGravity = false;
 
+      // reset power meter:
       if(this.powerMeter.value > 0.01) this.powerMeter.resetBar();
+      this.powerMeter.button.events.onInputDown.add(this.startPowerMeter, this);
 
       // drop ball from top of screen:
       game.add.tween(this.ball)
@@ -691,7 +749,7 @@
 
       // ball rotation during drop:
       game.add.tween(this.ball)
-        .to({rotation: Phaser.Math.degToRad(-360)},
+        .to({rotation: this.ball.rotation + Phaser.Math.degToRad(180)},
             1000, Phaser.Easing.Quadratic.Out, true);
     },
 
@@ -702,6 +760,14 @@
       // enable power button:
       this.powerMeter.button.input.enabled = true;
       this.showInstruction(this.instructions.hold);
+    },
+
+    resetGame: function() {
+      this.lives = Config.MAX_LIVES;
+      this.lifeMeter.x = this.lifeMeter.startX;
+      this.lifeMeter.forEachDead(function(life) {
+        life.revive();
+      });
     },
 
     toString: function() {
@@ -730,15 +796,13 @@
       // animate out alpha and scale:
       game.add.tween(trail)
         .to({alpha: 0}, 300, Phaser.Easing.Quadratic.Out, true)
-        .onComplete.add(this.onTrailSegmentComplete, this);
+        .onComplete.add(
+        function(target) {
+          target.parent.remove(target, true);
+        });
       game.add.tween(trail.scale)
         .to({x: 0, y: 0}, 500, Phaser.Easing.Quadratic.Out, true);
     }
-  };
-
-  // clean up trail part once faded out:
-  GameState.prototype.onTrailSegmentComplete = function(target) {
-    target.parent.remove(target, true);
   };
 
   // The update() method is called every frame
@@ -747,7 +811,8 @@
     // add FPS indicator:
     if (game.time.fps !== 0) {
       this.fpsText.setText(game.time.fps + ' FPS');
-      this.fpsText.y = 50;
+      this.fpsText.y = game.height - this.fpsText.height - 10;
+      this.fpsText.alpha = 0.5;
     }
 
     // Test for target collisions:
