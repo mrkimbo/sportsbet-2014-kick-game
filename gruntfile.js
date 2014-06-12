@@ -38,13 +38,13 @@ module.exports = function (grunt)
               cwd: 'src/',
               dest: 'deploy/',
               src: [
-                '**/*.{jpg,jpeg,png,gif,svg,json}', // images & data
+                'img/*.{jpg,jpeg,png,gif,svg,json}', // images & data
                 '*.html' // html files
               ]
             }
           ]
         }
-      },      
+      },
 
 	  // Prepare concatenation/minification rules found in HTML files //
       // NOTE: Requires concat, uglify and cssmin tasks //
@@ -54,6 +54,7 @@ module.exports = function (grunt)
           dest: 'deploy'
         }
       },
+      
       // Update HTML to inject references to created files //
       usemin: {
         html: 'deploy/*.html'
@@ -81,6 +82,16 @@ module.exports = function (grunt)
               // Remove comments marked for removal (multiline).
               find: /<!-+~[\s\S]+?-->\n/gi,
               repl: ''
+            },
+            {
+              // Remove items marked for deletion (multiline).
+              find: /<.*?(?=data-remove)[\s\S]+?<\/\w+>\n?/gm,
+              repl: ''
+            },
+            {
+              // Uncomment items marked for inclusion (multiline).
+              find: /<!-+\+([\s\S]+?)-->\n/gi,
+              repl: '$1\n'
             }
           ],
           src: [
