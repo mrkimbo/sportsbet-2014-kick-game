@@ -114,19 +114,6 @@
         this.processFilename('img/sprites.png'),
         this.processFilename('img/sprites.json')
       );
-      game.load.atlasJSONHash(
-        'stars',
-        this.processFilename('img/star_sprite.png'),
-        this.processFilename('img/star_sprite.json')
-      );
-      game.load.atlasJSONHash(
-        'player',
-        this.processFilename('img/player.png'),
-        this.processFilename('img/player.json')
-      );
-
-      game.load.image('sign', this.processFilename('img/miss.png'));
-      //game.load.image('indicator',this.processFilename('indicator.png'));
     },
 
     processFilename: function(filename) {
@@ -191,7 +178,7 @@
 
     createPlayer: function() {
 
-      this.player = game.add.sprite(0, 0, 'player', 'player_0.png');
+      this.player = game.add.sprite(0, 0, 'sprites', 'player_0.png');
       this.player.position.setTo(-125, this.ground.y - this.player.height + 2);
 
       this.player.animations.add(
@@ -199,10 +186,8 @@
       );
       this.player.animations.add(
         'kick',
-        ['player_6.png', 'player_5.png', 'player_4.png', 'player_3.png',
-         'player_2.png', 'player_1.png', 'player_0.png', 'player_7.png',
-         'player_8.png', 'player_9.png'],
-        60, false, false);
+        ['player_0.png', 'player_7.png', 'player_8.png', 'player_9.png'],
+        24, false, false);
       this.player.animations.add(
         'return', [
           'player_9.png', 'player_8.png', 'player_7.png', 'player_0.png'
@@ -323,7 +308,7 @@
 
     createHitSprite: function() {
       this.hitAnim = game.add.group();
-      this.hitAnim.stars = this.hitAnim.create(0, -20, 'stars', 'star1.png');
+      this.hitAnim.stars = this.hitAnim.create(0, -20, 'sprites', 'star1.png');
       this.hitAnim.stars.anchor.setTo(0.5, 0.27);
       this.hitAnim.stars.animations.add(
         'burst', ['star1.png', 'star2.png', 'empty.png'],
@@ -351,7 +336,9 @@
       this.dude.visible = false;
 
       // Miss sign:
-      this.sign = game.add.sprite(game.width, game.height - 240, 'sign');
+      this.sign = game.add.sprite(
+        game.width, game.height - 240, 'sprites', 'miss.png'
+      );
       this.sign.hidePos = new Phaser.Point(
         game.width,
         this.sign.y
@@ -446,7 +433,7 @@
 
       // take 0.2 off value as power meter ranges from 0.1 - 1.0
       var idx = Math.round(6 * this.powerMeter.value);
-      this.player.frame = idx;
+      this.player.frameName = 'player_' + idx + '.png';
 
       //log(idx,this.powerMeter.value);
     },
@@ -469,10 +456,8 @@
       this.ball.checkWorldBounds = true;
       this.ball.revive();
 
-      // play kick animation, but set initial frame to match leg position:
-      var idx = this.player.frame;
+      // play kick animation:
       this.player.animations.play('kick');
-      this.player.animations.currentAnim.frame = idx;
 
       // set angle of kick:
       var angle = Config.KICK_RANGE.min +
