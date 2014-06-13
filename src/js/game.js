@@ -26,7 +26,7 @@
     ALLOW_RETINA: false,
     USE_RETINA: false,
 
-    MAX_LIVES: 4,
+    MAX_ATTEMPTS: 3,
 
     KICK_RANGE: {
       min: Phaser.Math.degToRad(-5),
@@ -39,17 +39,18 @@
     },
 
     STATE: {
-      INTRO:  'GameState:Intro',
-      IDLE:   'GameState:Idle',
-      POWER:  'GameState:Power',
-      KICK:   'GameState:Kick',
+      INTRO: 'GameState:Intro',
+      IDLE: 'GameState:Idle',
+      POWER: 'GameState:Power',
+      KICK: 'GameState:Kick',
       RESULT: 'GameState:Results',
-      RESET:  'GameState:Reset'
+      RESET: 'GameState:Reset'
     }
   };
 
 
-  var PreloadState = function() {};
+  var PreloadState = function() {
+  };
   PreloadState.prototype = {
 
     create: function() {
@@ -69,13 +70,13 @@
       game.stage.smoothed = true;
 
       /*if(!context) {
-        context = game.canvas.getContext('webgl');
-        context.drawingBufferWidth *= ratio;
-        context.drawingBufferHeight *= ratio;
-      }*/
+       context = game.canvas.getContext('webgl');
+       context.drawingBufferWidth *= ratio;
+       context.drawingBufferHeight *= ratio;
+       }*/
 
       // detect retina:
-      if(Config.ALLOW_RETINA && context && ratio === 2) {
+      if (Config.ALLOW_RETINA && context && ratio === 2) {
         log(this + '::initStage() - scale for retina');
         var size = new Phaser.Point(game.canvas.width, game.canvas.height);
         game.canvas.width *= ratio;
@@ -96,13 +97,11 @@
 
   var GameState = function() {
 
-    this.score      = 0;
-    this.lives      = 0;
+    this.attempt = 0;
     this.powerTween = null;
-    this.gameState  = Config.STATE.INTRO;
-    this.trailPool  = null;
+    this.gameState = Config.STATE.INTRO;
+    this.trailPool = null;
   };
-
   // -------------------------- GAME BUILD SECTION -------------------------- //
   GameState.prototype = {
 
@@ -118,7 +117,7 @@
 
     processFilename: function(filename) {
       var suffix = Config.USE_RETINA ? '@2x' : '';
-      return filename.replace(/(\.\w+)$/,suffix + '$1');
+      return filename.replace(/(\.\w+)$/, suffix + '$1');
     },
 
     create: function() {
@@ -130,6 +129,7 @@
       this.createTargets();
       this.createHitSprite();
       this.createBall();
+      this.createEndScreen();
       this.createGameElements();
 
       this.addListeners();
@@ -160,20 +160,34 @@
       game.physics.enable(this.ground, Phaser.Physics.ARCADE);
       this.ground.body.allowGravity = false;
       this.ground.body.immovable = true;
+
+      // Exit CTA Button
+      bmp = game.add.bitmapData(133, 32);
+      bmp.fill(0, 0, 0, 0.1);
+      this.exitBtn = game.add.sprite(559, 58, bmp);
+      this.exitBtn.angle = 9;
     },
 
     createLifeMeter: function() {
 
+      this.lifeMeterBg = game.add.sprite(
+        20, 11, 'sprites', 'score_bg.png'
+      );
       this.lifeMeter = game.add.group();
-      this.lifeMeter.position.setTo(52, 25);
+      this.lifeMeter.position.setTo(42, 25);
       this.lifeMeter.startX = this.lifeMeter.x;
 
-      var life, gap = 4, i = Config.MAX_LIVES-1;
-      while(i--) {
-        life = this.lifeMeter.create(0, 0, 'sprites', 'football.png');
+      var life, gap = 16, i = Config.MAX_ATTEMPTS;
+      while (i--) {
+        life = this.lifeMeter.create(0, 0, 'sprites', 'score_ball.png');
         life.anchor.setTo(0.5, 0.5);
         life.x = (life.width * i) + (gap * i);
       }
+
+      this.lifeMeter.results = game.add.group();
+      this.lifeMeter.results.position.setTo(
+        this.lifeMeter.x, this.lifeMeter.y
+      );
     },
 
     createPlayer: function() {
@@ -206,41 +220,52 @@
       this.powerMeter.bar = this.powerMeter.create(
         12, 4, 'sprites', 'gradient.png'
       );
+      this.powerMeter.fill = this.powerMeter.create(
+        12, 4, 'sprites', 'meter_overlay.png'
+      );
+      this.powerMeter.fill.alpha = 0.75;
       this.powerMeter.button = this.powerMeter.create(
         0, -15, 'sprites', 'button.png'
       );
       this.powerMeter.button.anchor.setTo(0.5, 0);
       this.powerMeter.x = Math.round(
-          (game.width-this.powerMeter.bg.width) * 0.5
+          (game.width - this.powerMeter.bg.width) * 0.5
       ) + 20;
       this.powerMeter.y = game.height + 15;
 
       var mask = game.add.graphics(0, 0);
       mask.beginFill(0xCC0000);
       mask.drawRect(
-        this.powerMeter.bar.x,
-        this.powerMeter.bar.y,
-        this.powerMeter.bar.width,
-        this.powerMeter.bar.height
+        this.powerMeter.fill.x,
+        this.powerMeter.fill.y,
+        this.powerMeter.fill.width,
+        this.powerMeter.fill.height
       );
       mask.endFill();
       this.powerMeter.add(mask);
-      this.powerMeter.bar.mask = mask;
+      this.powerMeter.fill.mask = mask;
 
       // create getter for power value:
       Object.defineProperty(this.powerMeter, 'value', {
         'get': function() {
-          return this.bar.mask.scale.x;
+          return this.fill.mask.scale.x;
         }
       });
 
       // create reset function:
       this.powerMeter.resetBar = function() {
-        game.add.tween(this.powerMeter.bar.mask.scale)
+        game.add.tween(this.powerMeter.fill.mask.scale)
           .to({x: 0.01}, 1000, Phaser.Easing.Quadratic.Out, true, 400);
       }.bind(this);
 
-      // Power Meter Labels:
+      // PowerMeter Labels:
+      var bmp = game.add.bitmapData(2, this.powerMeter.fill.height);
+      bmp.fill(255, 255, 255, 0.8);
+      this.powerMeter.create(100, 4, bmp);
+      this.powerMeter.create(165, 4, bmp);
+      this.powerMeter.create(230, 4, bmp);
+
+      // PowerMeter Instructions:
       this.instructions = game.add.group();
       this.instructions.hold = this.instructions.create(
         0, 0, 'sprites', 'click_and_hold.png'
@@ -254,17 +279,9 @@
       this.instructions.currentMessage = null;
 
       this.instructions.position.setTo(
-        this.powerMeter.x - 5,
-        game.height - 85
+          this.powerMeter.x - 5,
+          game.height - 85
       );
-
-      /*this.indicator = game.add.sprite(
-        this.powerMeter.bar.x + 10,
-        this.powerMeter.bar.y - 15,
-        'indicator', null,
-        this.powerMeter
-      );
-      this.indicator.scale.setTo(0.5, 0.5);*/
 
       this.instructions.visible = false;
     },
@@ -274,9 +291,10 @@
       this.targetGroup.enableBody = true;
       this.targetGroup.physicsBodyType = Phaser.Physics.ARCADE;
       var target, names = ['target_low', 'target_mid', 'target_top'];
-      while(names.length) {
+      while (names.length) {
         target = this.targetGroup.create(
-          0, 80*(names.length-1), 'sprites', names.shift().toString() + '.png'
+          0, 80 * (names.length - 1), 'sprites',
+          names.shift().toString() + '.png'
         );
         target.anchor.setTo(0.5, 0.5);
         // reduce size of physics body to make it harder to hit:
@@ -299,8 +317,8 @@
       this.ball.anchor.setTo(0.5, 0.5);
       game.physics.enable(this.ball, Phaser.Physics.ARCADE);
       this.ball.body.setSize(
-        this.ball.width * 0.5,
-        this.ball.height * 0.5
+          this.ball.width * 0.5,
+          this.ball.height * 0.5
       );
       this.ball.events.onOutOfBounds.add(this.onBallOutOfBounds, this);
       this.ball.kill();
@@ -321,13 +339,38 @@
       this.hitAnim.visible = false;
     },
 
+    createEndScreen: function() {
+
+      // End screen overlay:
+      this.overlay = game.add.graphics(0, 0);
+      this.overlay.beginFill(0x000000, 0.9);
+      this.overlay.drawRect(0, 0, game.width, game.height);
+      this.overlay.alpha = 0;
+      this.overlay.visible = false;
+
+      // End screen message:
+      this.gameOverMessage = game.add.sprite(0, 0, 'sprites', 'speech.png');
+      this.gameOverMessage.anchor.setTo(0.5);
+      this.gameOverMessage.position.setTo(
+          game.width * 0.5, game.height * 0.5
+      );
+      this.gameOverMessage.visible = false;
+
+      // Create hit areas for buttons:
+      this.gameOverButtons = game.add.group();
+      var bmp = game.add.bitmapData(125, 38);
+      bmp.fill(0, 0, 0, 0.1);
+      this.resetBtn = this.gameOverButtons.create(314, 172, bmp);
+      this.gameOverExitButton = this.gameOverButtons.create(447, 172, bmp);
+
+      this.resetBtn.visible = this.gameOverExitButton.visible = false;
+    },
+
     createGameElements: function() {
 
       // Win/Lose Dude:
       this.dude = game.add.group();
-      this.dude.body = this.dude.create(
-        0, 0, 'sprites', 'dude.png'
-      );
+      this.dude.body = this.dude.create(0, 0, 'sprites', 'dude.png');
       this.dude.body.anchor.setTo(0.5, 0.5);
       this.dude.rotation = Phaser.Math.degToRad(0);
       this.dude.showPos = new Phaser.Point(game.width - 150, game.height - 80);
@@ -344,8 +387,8 @@
         this.sign.y
       );
       this.sign.showPos = new Phaser.Point(
-        game.width - 160,
-        this.sign.y
+          game.width - 160,
+          this.sign.y
       );
       this.sign.visible = false;
     },
@@ -359,8 +402,25 @@
       btn.events.onInputOut.add(this.hideHandCursor, this);
       btn.events.onInputDown.add(this.onPowerMeterClick, this);
       btn.input.enabled = false;
-    },
 
+      btn = this.resetBtn;
+      btn.inputEnabled = true;
+      btn.events.onInputOver.add(this.onButtonOver, this);
+      btn.events.onInputOut.add(this.onButtonOut, this);
+      btn.events.onInputDown.add(this.onResetBtnClick, this);
+
+      btn = this.exitBtn;
+      btn.inputEnabled = true;
+      btn.events.onInputOver.add(this.onButtonOver, this);
+      btn.events.onInputOut.add(this.onButtonOut, this);
+      btn.events.onInputDown.add(this.onExitBtnClick, this);
+
+      btn = this.gameOverExitButton;
+      btn.inputEnabled = true;
+      btn.events.onInputOver.add(this.onButtonOver, this);
+      btn.events.onInputOut.add(this.onButtonOut, this);
+      btn.events.onInputDown.add(this.onExitBtnClick, this);
+    },
 
 
     // --------------------------- GAME MECHANICS --------------------------- //
@@ -374,21 +434,21 @@
       );
 
       // show targets
-      this.targetGroup.forEach(function(target){
+      this.targetGroup.forEach(function(target) {
         game.add.tween(target.scale).to(
           {x: 1}, 600, Phaser.Easing.Bounce.Out,
-          true, 500 + (60*this.targetGroup.getIndex(target))
+          true, 500 + (60 * this.targetGroup.getIndex(target))
         );
       }, this);
 
-      // show powerMeter and start the balls rolling on complete:
+      // show powerMeter:
       game.add.tween(this.powerMeter).to(
         {y: game.height - 50}, 500, Phaser.Easing.Bounce.Out, true, 1000
-      ).onComplete.add(this.loseLife, this);
+      ).onComplete.add(this.reset, this);
     },
 
     onPowerMeterClick: function() {
-      switch(this.gameState) {
+      switch (this.gameState) {
         case Config.STATE.IDLE:
           this.startPowerMeter();
           break;
@@ -404,7 +464,7 @@
 
     startPowerMeter: function() {
 
-      if(this.gameState !== Config.STATE.IDLE) return;
+      if (this.gameState !== Config.STATE.IDLE) return;
 
       this.gameState = Config.STATE.POWER;
 
@@ -412,24 +472,17 @@
       this.showInstruction(this.instructions.release);
 
       // start power bar animation:
-      this.powerMeter.bar.mask.scale.x = 0.01;
-      this.powerTween = game.add.tween(this.powerMeter.bar.mask.scale)
-        .to({x:1}, Config.POWER_BAR_SPEED,
+      this.powerMeter.fill.mask.scale.x = 0.01;
+      this.powerTween = game.add.tween(this.powerMeter.fill.mask.scale)
+        .to({x: 1}, Config.POWER_BAR_SPEED,
             Phaser.Easing.Quadratic.InOut,
             true, 0, Number.MAX_VALUE, true
       );
     },
 
-    /*updatePowerIndicator: function() {
-      if(this.gameState !== Config.STATE.POWER) return;
-
-      this.indicator.x = this.powerMeter.bar.x - 10 +
-        (this.powerMeter.bar.width * this.powerMeter.value);
-    },*/
-
     updatePlayerLimbs: function() {
 
-      if(this.gameState !== Config.STATE.POWER) return;
+      if (this.gameState !== Config.STATE.POWER) return;
 
       // take 0.2 off value as power meter ranges from 0.1 - 1.0
       var idx = Math.round(6 * this.powerMeter.value);
@@ -441,7 +494,7 @@
     kick: function() {
 
       // if ball is active, ignore shoot request:
-      if(this.gameState !== Config.STATE.POWER) return;
+      if (this.gameState !== Config.STATE.POWER) return;
       this.gameState = Config.STATE.KICK;
       log(this + '::kick()');
 
@@ -461,7 +514,7 @@
 
       // set angle of kick:
       var angle = Config.KICK_RANGE.min +
-        (Config.KICK_RANGE.max-Config.KICK_RANGE.min) * this.powerMeter.value;
+        (Config.KICK_RANGE.max - Config.KICK_RANGE.min) * this.powerMeter.value;
 
       // FIXED ANGLE FOR TESTING:
       //angle = Phaser.Math.degToRad(-22); // mid target
@@ -473,8 +526,8 @@
 
       // add velocity vector to ball to set it moving:
       this.ball.body.velocity.set(
-        Math.cos(angle) * Config.KICK_SPEED,
-        Math.sin(angle) * Config.KICK_SPEED
+          Math.cos(angle) * Config.KICK_SPEED,
+          Math.sin(angle) * Config.KICK_SPEED
       );
 
       // queue up return animation:
@@ -498,17 +551,16 @@
 
       this.powerMeter.resetBar();
       this.showTargetHit(idx);
-      this.addScore(Config.TARGET_VALUE);
-      this.showDude(Config.RESULT.HIT);
+      this.updateScoreBoard(Config.RESULT.HIT);
+      this.showDude(true);
     },
 
-    showTargetHit: function(targetIdx)
-    {
+    showTargetHit: function(targetIdx) {
       // Spin target:
       // ToDo: spin target with decreasing speed until stop
       var target = this.targetGroup.getAt(targetIdx);
       game.add.tween(target.scale)
-        .to({x:0}, 100, Phaser.Easing.Circular.InOut, true, 0, 7, true);
+        .to({x: 0}, 100, Phaser.Easing.Circular.InOut, true, 0, 7, true);
 
       // get hit anim:
       this.hitAnim.visible = true;
@@ -520,10 +572,10 @@
 
       var spd = 1000;
       game.add.tween(this.hitAnim.label.scale)
-        .to({x:1.5,y:1.5}, spd, Phaser.Easing.Quadratic.Out, true);
+        .to({x: 1.5, y: 1.5}, spd, Phaser.Easing.Quadratic.Out, true);
 
       game.add.tween(this.hitAnim.label)
-        .to({alpha: 0}, spd+100, Phaser.Easing.Quadratic.Out, true)
+        .to({alpha: 0}, spd + 100, Phaser.Easing.Quadratic.Out, true)
         .onComplete.add(this.onHitAnimComplete, this);
     },
 
@@ -541,6 +593,7 @@
       this.gameState = Config.STATE.RESULT;
 
       this.powerMeter.resetBar();
+      this.updateScoreBoard(Config.RESULT.MISS);
       this.showMissSign();
     },
 
@@ -549,7 +602,7 @@
       game.add.tween(this.sign)
         .to({x: this.sign.showPos.x},
             150, Phaser.Easing.Quadratic.Out, true, 200)
-        .to({x: this.sign.showPos.x+10, y: this.sign.showPos.y + 2},
+        .to({x: this.sign.showPos.x + 10, y: this.sign.showPos.y + 2},
             100, Phaser.Easing.Quadratic.InOut, true, 0, 10, true);
 
       // hide sign after 1.5 secs:
@@ -564,12 +617,12 @@
         .onComplete.add(
         function() {
           this.sign.visible = false;
-          this.loseLife();
+          this.reset();
         }, this);
     },
 
-    showDude: function(type) {
-      log(this + '::showDude(' + type + ')');
+    showDude: function(autoHide) {
+      log(this + '::showDude(' + autoHide + ')');
       this.dude.visible = true;
 
       // bring on the big man!
@@ -578,7 +631,9 @@
             300, Phaser.Easing.Back.Out, true, 200);
 
       // Hide dude after 1.5 secs:
-      setTimeout(this.hideDude.bind(this), 1500);
+      if(autoHide){
+        setTimeout(this.hideDude.bind(this), 1500);
+      }
     },
 
     hideDude: function() {
@@ -586,7 +641,7 @@
       game.add.tween(this.dude)
         .to({
               x: this.dude.showPos.x,
-              y: game.height + this.dude.body.height*0.5
+              y: game.height + this.dude.body.height * 0.5
             }, 1250, Phaser.Easing.Quadratic.In, true)
         .onComplete.add(
         function() {
@@ -600,59 +655,81 @@
 
       log(this + '::showEndScreen()');
 
-      // ToDo: Add End Screen Overlay. Positioned over PowerMeter.
+      this.overlay.visible = true;
+      this.overlay.alpha = 0;
 
-      this.resetGame();
-      this.loseLife();
-    },
-
-
-
-
-
-    addScore: function(amt) {
-      this.score += amt;
-    },
-
-    loseLife: function() {
-      this.lives--;
-
-      log(this + '::loseLife() - remaining: ' + this.lives);
-
-      if(this.lives === 0) {
-        this.showEndScreen();
-        return;
-      }
-
-      // destroy life:
-      var deadItem = this.lifeMeter.getFirstAlive();
-      var spd = 300;
-
-      // shift life container over by 1 ball width:
-      game.add.tween(this.lifeMeter)
-        .to({x: this.lifeMeter.x + deadItem.width + 3},
-            spd, Phaser.Easing.Linear.None, true)
+      game.add.tween(this.overlay)
+        .to({alpha:1}, 200, Phaser.Easing.Quadratic.Out, true)
         .onComplete.add(
         function() {
-          // kill life and place ball:
-          deadItem.kill();
-          this.ball.revive();
-          this.ball.y = this.lifeMeter.y;
-          this.ball.rotation = deadItem.rotation;
-          this.reset();
-        }, this);
-
-      // rotate all remaining lives:
-      var rot = Phaser.Math.degToRad(100);
-      this.lifeMeter.forEachAlive(function(life) {
-        game.add.tween(life)
-          .to({rotation: life.rotation + rot},
-              spd, Phaser.Easing.Linear.None, true);
-      }, this);
+          this.showDude(false);
+          this.gameOverMessage.visible = true;
+          this.resetBtn.visible = true;
+          this.gameOverExitButton.visible = true;
+        }, this
+      );
     },
 
-    hasRemainingLives: function() {
-      return this.lifeMeter.countLiving() > 0;
+    hideEndScreen: function() {
+      log(this + '::hideEndScreen()');
+
+      this.resetBtn.visible = false;
+      this.gameOverExitButton.visible = false;
+
+      this.resetGame();
+
+      // hide overlay and message:
+      var spd = 350;
+      game.add.tween(this.overlay)
+        .to({alpha:0}, spd, Phaser.Easing.Quadratic.Out, true);
+
+      game.add.tween(this.gameOverMessage)
+        .to({alpha:0}, spd, Phaser.Easing.Quadratic.Out, true);
+
+      game.add.tween(this.dude)
+        .to({alpha:0}, spd, Phaser.Easing.Quadratic.Out, true)
+        .onComplete.add(this.reset, this);
+    },
+
+
+    updateScoreBoard: function(state) {
+      log(this + '::updateScoreBoard(' + state + ')');
+
+      var type = state === Config.RESULT.HIT ?
+        'score_made.png' : 'score_miss.png';
+      var icon = this.lifeMeter.results.create(0, 0, 'sprites', type);
+      icon.anchor.setTo(0.5, 0.5);
+
+      var target = this.lifeMeter.getAt(Config.MAX_ATTEMPTS-this.attempt);
+      icon.position.x = target.position.x;
+
+      // animate in result icon:
+      icon.scale.set(5);
+      icon.alpha = 0;
+      game.add.tween(icon)
+        .to({alpha:1}, 300, Phaser.Easing.Quadratic.In, true);
+      game.add.tween(icon.scale)
+        .to({x:1,y:1}, 300, Phaser.Easing.Quadratic.In, true);
+    },
+
+    gameOver: function() {
+      return this.attempt === Config.MAX_ATTEMPTS;
+    },
+
+    onButtonOver: function(target) {
+      this.showHandCursor();
+      target.alpha = 0;
+    },
+    onButtonOut: function(target) {
+      this.hideHandCursor();
+      target.alpha = 1;
+    },
+
+    onResetBtnClick: function() {
+      this.hideEndScreen();
+    },
+    onExitBtnClick: function() {
+      CTAExit();
     },
 
     showHandCursor: function() {
@@ -664,16 +741,16 @@
     },
 
     showInstruction: function(msg) {
-      if(msg === this.instructions.currentMessage) return;
+      if (msg === this.instructions.currentMessage) return;
 
       // show desired instruction:
-      if(this.instructions.currentMessage) {
+      if (this.instructions.currentMessage) {
         this.instructions.currentMessage.visible = false;
       }
       this.instructions.currentMessage = msg;
       this.instructions.currentMessage.visible = true;
 
-      if(!this.instructions.visible) {
+      if (!this.instructions.visible) {
         this.instructions.visible = true;
         this.instructions.scale.setTo(0, 0);
         game.add.tween(this.instructions.scale).to(
@@ -701,7 +778,7 @@
     },
 
     stopInstructionAnim: function() {
-      if(this.instructions.anim) {
+      if (this.instructions.anim) {
         this.instructions.anim.stop();
         this.instructions.anim = null;
       }
@@ -712,25 +789,39 @@
 
       this.gameState = Config.STATE.RESET;
 
-      // reset ball properties:
-      if(!this.ball.alive) {
-        this.ball.revive();
-        this.ball.y = -20;
+      // Check for game end:
+      if (this.gameOver()) {
+        this.showEndScreen();
+        return;
       }
-      this.ball.reset(this.ball.startPos.x, this.ball.y);
+
+      // Increment attempt count:
+      this.attempt++;
+
+      // reset game elements:
+      this.dude.position.setTo(this.dude.hidePos.x, this.dude.hidePos.y);
+      this.dude.alpha = 1;
+      this.dude.visible = false;
+      this.gameOverMessage.alpha = 1;
+      this.gameOverMessage.visible = false;
+      this.overlay.visible = false;
+
+      // reset ball properties:
+      this.ball.revive();
+      this.ball.reset(this.ball.startPos.x, -20);
       this.ball.scale.setTo(1);
       this.ball.checkWorldBounds = false;
       this.ball.body.allowGravity = false;
 
       // reset power meter:
-      if(this.powerMeter.value > 0.01) this.powerMeter.resetBar();
+      if (this.powerMeter.value > 0.01) this.powerMeter.resetBar();
       this.powerMeter.button.events.onInputDown.add(this.startPowerMeter, this);
 
       // drop ball from top of screen:
       game.add.tween(this.ball)
         .to({y: this.ground.y - this.ball.height * 0.5},
             1000, Phaser.Easing.Bounce.Out, true)
-        .onComplete.add(this.onResetComplete,this);
+        .onComplete.add(this.onResetComplete, this);
 
       // ball rotation during drop:
       game.add.tween(this.ball)
@@ -748,11 +839,8 @@
     },
 
     resetGame: function() {
-      this.lives = Config.MAX_LIVES;
-      this.lifeMeter.x = this.lifeMeter.startX;
-      this.lifeMeter.forEachDead(function(life) {
-        life.revive();
-      });
+      this.attempt = 0;
+      this.lifeMeter.results.removeAll(true);
     },
 
     toString: function() {
@@ -794,25 +882,23 @@
   GameState.prototype.update = function() {
 
     // add FPS indicator:
-    if (game.time.fps !== 0) {
+    /*if (game.time.fps !== 0) {
       this.fpsText.setText(game.time.fps + ' FPS');
       this.fpsText.y = game.height - this.fpsText.height - 10;
       this.fpsText.alpha = 0.5;
-    }
+    }*/
 
     // Test for target collisions:
-    this.targetGroup.forEach(function(target){
-      if(game.physics.arcade.collide(this.ball, target)){
+    this.targetGroup.forEach(function(target) {
+      if (game.physics.arcade.collide(this.ball, target)) {
         var idx = target.parent.getIndex(target);
         this.ball.kill();
         this.onTargetHit(idx);
       }
     }, this);
 
+    // Draw ball trail and manage ball scaling during kick phase:
     this.updateBall();
-
-    // Update power indicator:
-    //this.updatePowerIndicator();
 
     // Update player elements:
     this.updatePlayerLimbs();
@@ -829,17 +915,21 @@
   game.state.add('game', GameState, false);
 
 
-  if(!window.Enabler) {
+  if (!window.Enabler) {
     init();
   } else {
-    Enabler.isInitialized() ? init() :
+    if(Enabler.isInitialized()) {
+      init();
+    } else {
       Enabler.addEventListener(studio.events.StudioEvent.INIT, init);
+    }
   }
 
-  function init(){
+  function init() {
     log('init()');
     game.state.start('preload');
   }
+
   function CTAExit() {
     Enabler.exit('Exit:CTA');
   }
