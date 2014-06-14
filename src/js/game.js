@@ -259,11 +259,44 @@
       }.bind(this);
 
       // PowerMeter Labels:
-      var bmp = game.add.bitmapData(2, this.powerMeter.fill.height);
-      bmp.fill(255, 255, 255, 0.8);
-      this.powerMeter.create(100, 4, bmp);
-      this.powerMeter.create(165, 4, bmp);
-      this.powerMeter.create(230, 4, bmp);
+      var points = [100, 165, 230];
+      var bmp = game.add.bitmapData(1, 11);
+      bmp.fill(255, 255, 255, 0.7);
+      for(var i=0; i<points.length; i++) {
+        this.powerMeter.create(points[i]+1, 6, bmp);
+      }
+
+      // Curry some (hacky) functions to calculate line alpha:
+      var offset = this.powerMeter.fill.x - 15;
+      var getDiff = function(a, b) {
+        return Math.abs(a - b - offset);
+      };
+      var getAlpha = function(x) {
+        var min = 0.25, max = 0.9 - min;
+        var p = points.filter(function(p) {
+          return getDiff(p, x) <= 20;
+        });
+        if(!p.length) return min;
+        //log(getDiff(p[0], x));
+        if(getDiff(p[0], x) - 2 === 0) return 0;
+
+        var percent = (getDiff(p[0], x) / 25);
+        return min + (max - (max * percent));
+      };
+
+      var x = this.powerMeter.fill.x - 1, line,
+        max = x + this.powerMeter.fill.width;
+      bmp = game.add.bitmapData(1, 6);
+      bmp.fill(255, 255, 255, 0.7);
+      while(x += 5, x < max) {
+        line = this.powerMeter.create(x, 9, bmp);
+        line.alpha = getAlpha(x);
+        //log(line.alpha);
+
+        //line.anchor.setTo(0.5, 0.5);
+        //line.height = 9 * line.alpha;
+        //line.y = this.powerMeter.fill.y + this.powerMeter.fill.height * 0.5;
+      }
 
       // PowerMeter Instructions:
       this.instructions = game.add.group();
@@ -552,7 +585,6 @@
       this.powerMeter.resetBar();
       this.showTargetHit(idx);
       this.updateScoreBoard(Config.RESULT.HIT);
-      this.showDude(true);
     },
 
     showTargetHit: function(targetIdx) {
@@ -584,6 +616,8 @@
       this.hitAnim.label.alpha = 1;
       this.hitAnim.label.scale.setTo(1, 1);
       this.hitAnim.stars.frame = 'star_1.png';
+
+      setTimeout(this.reset.bind(this), 400);
     },
 
     // -------------------------- MISS SEQUENCES ---------------------------- //
@@ -621,34 +655,14 @@
         }, this);
     },
 
-    showDude: function(autoHide) {
-      log(this + '::showDude(' + autoHide + ')');
+    showDude: function() {
+      log(this + '::showDude()');
       this.dude.visible = true;
 
       // bring on the big man!
       game.add.tween(this.dude)
         .to({x: this.dude.showPos.x, y: this.dude.showPos.y},
             300, Phaser.Easing.Back.Out, true, 200);
-
-      // Hide dude after 1.5 secs:
-      if(autoHide){
-        setTimeout(this.hideDude.bind(this), 1500);
-      }
-    },
-
-    hideDude: function() {
-      // hide the fella and trigger reset:
-      game.add.tween(this.dude)
-        .to({
-              x: this.dude.showPos.x,
-              y: game.height + this.dude.body.height * 0.5
-            }, 1250, Phaser.Easing.Quadratic.In, true)
-        .onComplete.add(
-        function() {
-          this.dude.position.setTo(this.dude.hidePos.x, this.dude.hidePos.y);
-          this.dude.visible = false;
-          this.reset();
-        }, this);
     },
 
     showEndScreen: function() {
@@ -662,7 +676,7 @@
         .to({alpha:1}, 200, Phaser.Easing.Quadratic.Out, true)
         .onComplete.add(
         function() {
-          this.showDude(false);
+          this.showDude();
           this.gameOverMessage.visible = true;
           this.resetBtn.visible = true;
           this.gameOverExitButton.visible = true;
