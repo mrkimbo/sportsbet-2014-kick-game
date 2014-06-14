@@ -729,7 +729,7 @@
       this.hideEndScreen();
     },
     onExitBtnClick: function() {
-      CTAExit();
+      Enabler.exit('Exit:CTA');
     },
 
     showHandCursor: function() {
@@ -928,10 +928,6 @@
   function init() {
     log('init()');
     game.state.start('preload');
-  }
-
-  function CTAExit() {
-    Enabler.exit('Exit:CTA');
   }
 
 })();
