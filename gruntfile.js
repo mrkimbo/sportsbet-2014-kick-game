@@ -18,6 +18,13 @@ module.exports = function (grunt)
               ]
             }
           ]
+        },
+        post: {
+          files: [
+          	{
+          	  src: '.tmp'
+          	}
+          ]
         }
       },
 
@@ -31,14 +38,27 @@ module.exports = function (grunt)
               cwd: 'src/',
               dest: 'deploy/',
               src: [
-                '*.{jpg,jpeg,png,gif,svg}', // images
-                '*.min.{js,css}', // minified js/css
+                'img/*.{jpg,jpeg,png,gif,svg,json}', // images & data
                 '*.html' // html files
               ]
             }
           ]
         }
-      },      
+      },
+
+	  // Prepare concatenation/minification rules found in HTML files //
+      // NOTE: Requires concat, uglify and cssmin tasks //
+      useminPrepare: {
+        html: 'src/*.html',
+        options: {
+          dest: 'deploy'
+        }
+      },
+      
+      // Update HTML to inject references to created files //
+      usemin: {
+        html: 'deploy/*.html'
+      },
 
       replace: {
         dist: {
@@ -62,6 +82,16 @@ module.exports = function (grunt)
               // Remove comments marked for removal (multiline).
               find: /<!-+~[\s\S]+?-->\n/gi,
               repl: ''
+            },
+            {
+              // Remove items marked for deletion (multiline).
+              find: /<.*?(?=data-remove)[\s\S]+?<\/\w+>\n?/gm,
+              repl: ''
+            },
+            {
+              // Uncomment items marked for inclusion (multiline).
+              find: /<!-+\+([\s\S]+?)-->\n/gi,
+              repl: '$1\n'
             }
           ],
           src: [
@@ -70,14 +100,16 @@ module.exports = function (grunt)
           ]
         },
         debug: {
-          //options: [
-          //  {
+          options: [
+            {
               // Add debug flag after banner in main.min.js
-          //    find: /^/,
-          //    repl: 'var DEBUG=<%=debug%>;'
-          //  }
-          //],
-          //src: ['deploy/app.min.js']
+              find: /^/,
+              repl: 'var DEBUG=<%=debug%>;'
+            }
+          ],
+          src: [
+            'deploy/main.min.js'
+          ]
         }
       }
 
@@ -130,7 +162,13 @@ module.exports = function (grunt)
    */
   grunt.registerTask('default', [
     'clean:deploy',		// clear previous build.
-    'copy',           // copy images and html files to deploy.
-    'replace'        // fix asset paths in html, add debug flag, etc.
+    'copy',             // copy images and html files to deploy.
+    'useminPrepare',	// parse compression/concat rules from html.
+    'concat',			// USEMIN: execute concat tasks.
+    'uglify',			// USEMIN: execute uglify tasks.
+    'cssmin',			// USEMIN: execute cssmin tasks.
+    'usemin',			// USEMIN: replace file refs in html.
+    'replace',          // fix asset paths in html, add debug flag, etc.
+    'clean:post'		// clear tmp files.
   ]);
 };
