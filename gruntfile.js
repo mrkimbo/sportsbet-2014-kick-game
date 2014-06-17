@@ -111,7 +111,26 @@ module.exports = function (grunt)
             'deploy/main.min.js'
           ]
         }
-      }
+      },
+      
+      // create zip containing project source files
+      compress: {
+  		src: {
+    	  options: {
+      	    archive: '<%=pkg.name%>.zip'
+    	  },
+    	  files: [
+    	    {
+    	      src: [
+    	        './src/**/*',
+    	        './bower.json',
+    	        './package.json',
+    	        './gruntfile.js'
+    	      ]
+    	    }
+    	  ]
+  	    }
+	  }
 
     });
 
@@ -143,6 +162,10 @@ module.exports = function (grunt)
     grunt.config.set('debug', 'true');
     grunt.task.run('default');
   });
+  
+  // Create pseudonyms for compress:
+  grunt.registerTask('export', ['compress']);
+  grunt.registerTask('zip', ['compress']);
 
   grunt.registerTask('init',[
     'less',

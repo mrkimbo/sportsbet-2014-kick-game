@@ -7,11 +7,12 @@
   "dependencies": {},
   "devDependencies": {
     "grunt": "0.4.x",
-    "grunt-contrib-copy": "0.5.x",
     "grunt-contrib-clean": "0.5.x",
+    "grunt-contrib-compress": "^0.9.1",
     "grunt-contrib-concat": "latest",
-    "grunt-contrib-uglify": "latest",
+    "grunt-contrib-copy": "0.5.x",
     "grunt-contrib-cssmin": "latest",
+    "grunt-contrib-uglify": "latest",
     "grunt-usemin": "latest",
     "matchdep": "0.3.x"
   },
