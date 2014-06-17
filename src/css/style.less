@@ -1,6 +1,7 @@
 
 html, body {
-  margin : 0;
+  margin                 : 0;
+  -webkit-font-smoothing : antialiased;
 }
 
 body {
@@ -19,8 +20,16 @@ body {
   height     : 250px;
 
   background : url('../img/background.jpg') no-repeat;
-
   text-align : center;
+}
+
+#promo {
+  position   : relative;
+  width      : 546px;
+  height     : 154px;
+
+  margin     : auto;
+  background : url('../img/promo.png') no-repeat;
 }
 
 #kicker {
@@ -33,13 +42,34 @@ body {
   }
 }
 
+#disclaimer {
+  position           : absolute;
+  top                : 230px;
+  left               : 340px;
+
+  color              : #FFFFFF;
+  font-family        : 'Open Sans', Arial, sans-serif;
+  font-size          : 9px;
+  font-weight        : 700;
+  text-align         : center;
+  letter-spacing     : -0.6px;
+
+  opacity            : 0;
+  cursor             : default;
+
+  -webkit-transition : opacity 300ms ease-out 2750ms;
+  -moz-transition    : opacity 300ms ease-out 2750ms;
+  -o-transition      : opacity 300ms ease-out 2750ms;
+  transition         : opacity 300ms ease-out 2750ms;
+}
+
 #loader {
   position    : absolute;
   left        : 430px;
   top         : 210px;
 
   color       : #CCCC00;
-  font-family : 'Open Sans', sans-serif;
+  font-family : Arial, sans-serif;
   font-size   : 12px;
   font-weight : 600;
   text-shadow : 0 0 1px rgba(0, 0, 0, 0.5);

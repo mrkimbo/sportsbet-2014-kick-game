@@ -15,6 +15,8 @@ function gameDebug() {
 
   //game.debug.spriteBounds(this.sign);
 
+  //game.debug.spriteBounds(this.resultMessages);
+
   //game.debug.spriteBounds(this.player.torso, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.leftArm, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.rightArm, 0xCC0000, false);
