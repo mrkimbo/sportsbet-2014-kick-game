@@ -25,7 +25,9 @@
 
     ALLOW_RETINA: false,
     USE_RETINA: false,
+    FONTS_LOADED: false,
 
+    SCORE: 0,
     MAX_ATTEMPTS: 3,
 
     KICK_RANGE: {
@@ -48,12 +50,41 @@
     }
   };
 
+  window.WebFontConfig = {
 
-  var PreloadState = function() {
+    active: function() {
+      //log(this);
+    },
+
+    google: {
+      families: ['Open Sans']
+    }
   };
+
+
+  var PreloadState = function() {};
   PreloadState.prototype = {
 
+    preload: function() {
+      game.load.script(
+        'webfont',
+        '//ajax.googleapis.com/ajax/libs/webfont/1.4.7/webfont.js',
+        this.onFontsLoaded,
+        this
+      );
+    },
+
+    onFontsLoaded: function() {
+      game.time.events.add(Phaser.Timer.SECOND, function() {
+        log(this + '::onFontsLoaded()');
+        Config.FONTS_LOADED = true;
+        this.create();
+      }, this);
+    },
+
     create: function() {
+      if(!Config.FONTS_LOADED) return;
+
       this.initStage();
 
       // trigger intro scene:
@@ -150,6 +181,11 @@
 
       this.resetGame();
       this.playIntro();
+
+      // DEV:
+      //this.endScreen.visible = true;
+      //this.gameOverButtons.visible = true;
+      //this.resultMessages.show(1);
     },
 
     createGround: function() {
@@ -171,7 +207,7 @@
     createLifeMeter: function() {
 
       this.lifeMeterBg = game.add.sprite(
-        20, 11, 'sprites', 'score_bg.png'
+        17, 9, 'sprites', 'score_bg.png'
       );
       this.lifeMeter = game.add.group();
       this.lifeMeter.position.setTo(42, 25);
@@ -259,11 +295,17 @@
       }.bind(this);
 
       // PowerMeter Labels:
-      var points = [100, 165, 230];
-      var bmp = game.add.bitmapData(1, 11);
+      var target, points = [100, 165, 230],
+        names = ['target_low', 'target_mid', 'target_top'];
+      var bmp = game.add.bitmapData(2, 11);
       bmp.fill(255, 255, 255, 0.7);
       for(var i=0; i<points.length; i++) {
         this.powerMeter.create(points[i]+1, 6, bmp);
+        target = this.powerMeter.create(
+          points[i]+2, -5, 'sprites', names[i] + '.png'
+        );
+        target.anchor.setTo(0.5, 0);
+        target.scale.setTo(0.25);
       }
 
       // Curry some (hacky) functions to calculate line alpha:
@@ -286,7 +328,7 @@
 
       var x = this.powerMeter.fill.x - 1, line,
         max = x + this.powerMeter.fill.width;
-      bmp = game.add.bitmapData(1, 6);
+      bmp = game.add.bitmapData(2, 6);
       bmp.fill(255, 255, 255, 0.7);
       while(x += 5, x < max) {
         line = this.powerMeter.create(x, 9, bmp);
@@ -382,21 +424,66 @@
       this.overlay.visible = false;
 
       // End screen message:
-      this.gameOverMessage = game.add.sprite(0, 0, 'sprites', 'speech.png');
+      this.endScreen = game.add.group();
+
+      this.gameOverMessage = this.endScreen.create(
+        0, 0, 'sprites', 'speech.png'
+      );
       this.gameOverMessage.anchor.setTo(0.5);
       this.gameOverMessage.position.setTo(
-          game.width * 0.5, game.height * 0.5
+        350, game.height * 0.5
       );
-      this.gameOverMessage.visible = false;
+
+      // Custom messages:
+      var msg, copy = [
+        'CLOSE - HAVE ANOTHER GO!',
+        '- GOOD WORK!',
+        '- GREAT WORK!',
+        '- PERFECTION!'
+      ];
+      this.resultMessages = game.add.group(this.endScreen);
+      this.resultMessages.position.setTo(this.gameOverMessage.x - 92, 60);
+      for(var i=0; i<copy.length; i++) {
+        msg = game.add.text(
+          0, 0, i + '/' + Config.MAX_ATTEMPTS + ' ' + copy[i],
+          this.getFontStyle('24','#FFFFFF'),
+          this.resultMessages
+        );
+        msg.anchor.setTo(0.5, 0);
+        msg.visible = false;
+      }
+      this.resultMessages.show = function(score) {
+        this.getAt(score).visible = true;
+      };
+      this.resultMessages.hide = function() {
+        this.forEachExists(function(item) {
+          item.visible = false;
+        });
+      };
+
+      // promo copy:
+      var text = game.add.text(
+          this.resultMessages.x,
+          this.resultMessages.y + 40,
+          'If Australia scores a goal,\nMONEY BACK on losing ' +
+            'Head to Head bets!*',
+          this.getFontStyle('18', '#FAD701', 'center')
+      );
+      //text.stroke = '#FAD701';
+      //text.strokeThickness = 0.5;
+      text.anchor.setTo(0.5, 0);
+      this.endScreen.add(text);
 
       // Create hit areas for buttons:
       this.gameOverButtons = game.add.group();
       var bmp = game.add.bitmapData(125, 38);
       bmp.fill(0, 0, 0, 0.1);
-      this.resetBtn = this.gameOverButtons.create(314, 172, bmp);
-      this.gameOverExitButton = this.gameOverButtons.create(447, 172, bmp);
+      this.resetBtn = this.gameOverButtons.create(195, 170, bmp);
+      this.gameOverExitButton = this.gameOverButtons.create(495, 170, bmp);
 
-      this.resetBtn.visible = this.gameOverExitButton.visible = false;
+      // hide everything to begin with:
+      this.endScreen.visible = false;
+      this.gameOverButtons.visible = false;
     },
 
     createGameElements: function() {
@@ -478,6 +565,9 @@
       game.add.tween(this.powerMeter).to(
         {y: game.height - 50}, 500, Phaser.Easing.Bounce.Out, true, 1000
       ).onComplete.add(this.reset, this);
+
+      // show disclaimer:
+      document.getElementById('disclaimer').style.opacity = 1;
     },
 
     onPowerMeterClick: function() {
@@ -677,9 +767,9 @@
         .onComplete.add(
         function() {
           this.showDude();
-          this.gameOverMessage.visible = true;
-          this.resetBtn.visible = true;
-          this.gameOverExitButton.visible = true;
+          this.endScreen.visible = true;
+          this.gameOverButtons.visible = true;
+          this.resultMessages.show(this.score);
         }, this
       );
     },
@@ -687,8 +777,7 @@
     hideEndScreen: function() {
       log(this + '::hideEndScreen()');
 
-      this.resetBtn.visible = false;
-      this.gameOverExitButton.visible = false;
+      this.gameOverButtons.visible = false;
 
       this.resetGame();
 
@@ -697,7 +786,7 @@
       game.add.tween(this.overlay)
         .to({alpha:0}, spd, Phaser.Easing.Quadratic.Out, true);
 
-      game.add.tween(this.gameOverMessage)
+      game.add.tween(this.endScreen)
         .to({alpha:0}, spd, Phaser.Easing.Quadratic.Out, true);
 
       game.add.tween(this.dude)
@@ -708,6 +797,9 @@
 
     updateScoreBoard: function(state) {
       log(this + '::updateScoreBoard(' + state + ')');
+
+      //increment score on hit:
+      if(state === Config.RESULT.HIT) this.score++;
 
       var type = state === Config.RESULT.HIT ?
         'score_made.png' : 'score_miss.png';
@@ -816,9 +908,10 @@
       this.dude.position.setTo(this.dude.hidePos.x, this.dude.hidePos.y);
       this.dude.alpha = 1;
       this.dude.visible = false;
-      this.gameOverMessage.alpha = 1;
-      this.gameOverMessage.visible = false;
+      this.endScreen.alpha = 1;
+      this.endScreen.visible = false;
       this.overlay.visible = false;
+      this.resultMessages.hide();
 
       // reset ball properties:
       this.ball.revive();
@@ -854,7 +947,17 @@
 
     resetGame: function() {
       this.attempt = 0;
+      this.score = 0;
       this.lifeMeter.results.removeAll(true);
+    },
+
+    getFontStyle: function(size, colour, align) {
+      return {
+        font: (size||'12') + 'px Open Sans',
+        //fontWeight: '700',
+        fill: colour||'#FFFFFF',
+        align: align || 'left'
+      };
     },
 
     toString: function() {
