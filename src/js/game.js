@@ -5,7 +5,7 @@
  * Time: 16:37
  */
 
-/* global Enabler, studio, Phaser, log */
+/* global Enabler, Metrics, studio, Phaser, log */
 
 // Dependencies: Phaser 2.0.4 framework
 
@@ -590,6 +590,7 @@
       if (this.gameState !== Config.STATE.IDLE) return;
 
       this.gameState = Config.STATE.POWER;
+      Metrics.sendCounter(Metrics.COUNTERS.POWER);
 
       // change to release message:
       this.showInstruction(this.instructions.release);
@@ -619,6 +620,7 @@
       // if ball is active, ignore shoot request:
       if (this.gameState !== Config.STATE.POWER) return;
       this.gameState = Config.STATE.KICK;
+      Metrics.sendCounter(Metrics.COUNTERS.KICK);
       log(this + '::kick()');
 
       // disable power button:
@@ -671,6 +673,7 @@
       log(this + '::onTargetHit(' + idx + ')');
 
       this.gameState = Config.STATE.RESULT;
+      Metrics.sendCounter(Metrics.COUNTERS.HIT);
 
       this.powerMeter.resetBar();
       this.showTargetHit(idx);
@@ -715,6 +718,7 @@
       log(this + '::onTargetMiss()');
 
       this.gameState = Config.STATE.RESULT;
+      Metrics.sendCounter(Metrics.COUNTERS.MISS);
 
       this.powerMeter.resetBar();
       this.updateScoreBoard(Config.RESULT.MISS);
@@ -761,6 +765,8 @@
 
       this.overlay.visible = true;
       this.overlay.alpha = 0;
+
+      Metrics.sendCounter(Metrics.COUNTERS.GAME_OVER);
 
       game.add.tween(this.overlay)
         .to({alpha:1}, 200, Phaser.Easing.Quadratic.Out, true)
@@ -833,6 +839,7 @@
 
     onResetBtnClick: function() {
       this.hideEndScreen();
+      Metrics.sendCounter(Metrics.COUNTERS.REPLAY);
     },
     onExitBtnClick: function() {
       Enabler.exit('Exit:CTA');
