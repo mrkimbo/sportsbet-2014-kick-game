@@ -21,7 +21,6 @@
   };
 
   Metrics.sendCounter = function(type) {
-    log(this);
     switch (type) {
       case this.COUNTERS.POWER:
         Enabler.counter('PowerMeterStart', true);

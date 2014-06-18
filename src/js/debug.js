@@ -22,6 +22,10 @@ function gameDebug() {
   //game.debug.spriteBounds(this.player.rightArm, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.rightLeg, 0xCC0000, false);
   //game.debug.spriteBounds(this.player.head, 0xCC0000, false);
+
+  //game.debug.spriteBounds(this.view.lifeMeter);
+  //game.debug.spriteBounds(this.view.lifeMeter.bg, '#CC0000', false);
+  //game.debug.spriteBounds(this.view.lifeMeter.results, '#0000CC', false);
 }
 
 // ------------------------------- SCRATCH PAD ------------------------------ //
