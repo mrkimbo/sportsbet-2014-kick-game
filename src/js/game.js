@@ -181,11 +181,6 @@
 
       this.resetGame();
       this.playIntro();
-
-      // DEV:
-      //this.endScreen.visible = true;
-      //this.gameOverButtons.visible = true;
-      //this.resultMessages.show(1);
     },
 
     createGround: function() {
@@ -202,6 +197,7 @@
       bmp.fill(0, 0, 0, 0.1);
       this.exitBtn = game.add.sprite(559, 58, bmp);
       this.exitBtn.angle = 9;
+      this.exitBtn.visible = false;
     },
 
     createLifeMeter: function() {
@@ -950,6 +946,14 @@
       // enable power button:
       this.powerMeter.button.input.enabled = true;
       this.showInstruction(this.instructions.hold);
+
+      // setup for backup gif screengrab:
+      /*this.showDude();
+      this.powerMeter.visible = false;
+      this.instructions.visible = false;
+      this.lifeMeter.visible = false;
+      this.lifeMeterBg.visible = false;
+      this.targetGroup.visible = false;*/
     },
 
     resetGame: function() {
