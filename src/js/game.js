@@ -89,12 +89,8 @@
   var GameState = function() {
 
     this.model = new GameModel();
-    this.model.init();
+    this.model.init(Config.STATE.INTRO);
 
-    this.attempt = 0;
-    this.powerTween = null;
-    this.gameState = Config.STATE.INTRO;
-    this.trailPool = null;
   };
   // -------------------------- GAME BUILD SECTION -------------------------- //
   GameState.prototype = {
@@ -118,6 +114,7 @@
 
       this.view = new GameView();
       this.view.init(this.game, this.model);
+      this.view.onGameComplete.add(this.onGameComplete, this);
 
       // Show FPS
       this.game.time.advancedTiming = true;
@@ -137,9 +134,13 @@
       this.view.playIntro();
     },
 
+    onGameComplete: function() {
+      log(this + '::onGameComplete()');
+      this.resetGame();
+    },
+
     resetGame: function() {
-      this.attempt = 0;
-      this.score = 0;
+      this.model.reset();
       this.view.resetView();
     },
 

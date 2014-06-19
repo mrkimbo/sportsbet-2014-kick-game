@@ -5,7 +5,9 @@
  * Time: 16:03
  */
 
-/* global Config, Phaser, LifeMeter, Player, Enabler, Metrics, log */
+/* global Config, Phaser, LifeMeter, PowerMeter, Instructions, Player,
+   Enabler, Metrics, log, utils
+*/
 
 (function() {
 
@@ -18,6 +20,7 @@
     init: function(game, model) {
       this.game = game;
       this.model = model;
+      this.onGameComplete = new Phaser.Signal();
       this.render();
     },
 
@@ -28,6 +31,7 @@
       this.createLifeMeter();
       this.createPlayer();
       this.createPowerMeter();
+      this.createInstructions();
       this.createTargets();
       this.createHitSprite();
       this.createBall();
@@ -51,6 +55,7 @@
       bmp.fill(0, 0, 0, 0.1);
       this.exitBtn = this.game.add.sprite(559, 58, bmp);
       this.exitBtn.angle = 9;
+      this.exitBtn.visible = false;
     },
 
     createLifeMeter: function() {
@@ -59,122 +64,26 @@
     },
 
     createPlayer: function() {
-      this.player = new Player(this.game, 100/*-125*/, 0);
+      this.player = new Player(this.game, -125, 0);
       this.player.y = this.ground.y - this.player.height + 2;
-      log(this.player);
     },
 
     createPowerMeter: function() {
-      this.powerMeter = this.game.add.group();
-      this.powerMeter.bg = this.powerMeter.create(
-        0, 0, 'sprites', 'power_meter.png'
-      );
-      this.powerMeter.bar = this.powerMeter.create(
-        12, 4, 'sprites', 'gradient.png'
-      );
-      this.powerMeter.fill = this.powerMeter.create(
-        12, 4, 'sprites', 'meter_overlay.png'
-      );
-      this.powerMeter.fill.alpha = 0.75;
-      this.powerMeter.button = this.powerMeter.create(
-        0, -15, 'sprites', 'button.png'
-      );
-      this.powerMeter.button.anchor.setTo(0.5, 0);
+      this.powerMeter = new PowerMeter(this.game);
+      this.powerMeter.init(0, this.game.height + 15);
       this.powerMeter.x = Math.round(
-          (this.game.width - this.powerMeter.bg.width) * 0.5
+        (this.game.width - this.powerMeter.width) * 0.5
       ) + 20;
-      this.powerMeter.y = this.game.height + 15;
+    },
 
-      var mask = this.game.add.graphics(0, 0);
-      mask.beginFill(0xCC0000);
-      mask.drawRect(
-        this.powerMeter.fill.x,
-        this.powerMeter.fill.y,
-        this.powerMeter.fill.width,
-        this.powerMeter.fill.height
-      );
-      mask.endFill();
-      this.powerMeter.add(mask);
-      this.powerMeter.fill.mask = mask;
-
-      // create getter for power value:
-      Object.defineProperty(this.powerMeter, 'value', {
-        'get': function() {
-          return this.fill.mask.scale.x;
-        }
-      });
-
-      // create reset function:
-      this.powerMeter.resetBar = function() {
-        this.game.add.tween(this.powerMeter.fill.mask.scale)
-          .to({x: 0.01}, 1000, Phaser.Easing.Quadratic.Out, true, 400);
-      }.bind(this);
-
-      // PowerMeter Labels:
-      var target, points = [100, 165, 230],
-        names = ['target_low', 'target_mid', 'target_top'];
-      var bmp = this.game.add.bitmapData(2, 11);
-      bmp.fill(255, 255, 255, 0.7);
-      for (var i = 0; i < points.length; i++) {
-        this.powerMeter.create(points[i] + 1, 6, bmp);
-        target = this.powerMeter.create(
-            points[i] + 2, -5, 'sprites', names[i] + '.png'
-        );
-        target.anchor.setTo(0.5, 0);
-        target.scale.setTo(0.25);
-      }
-
-      // Curry some (hacky) functions to calculate line alpha:
-      var offset = this.powerMeter.fill.x - 15;
-      var getDiff = function(a, b) {
-        return Math.abs(a - b - offset);
-      };
-      var getAlpha = function(x) {
-        var min = 0.25, max = 0.9 - min;
-        var p = points.filter(function(p) {
-          return getDiff(p, x) <= 20;
-        });
-        if (!p.length) return min;
-        //log(getDiff(p[0], x));
-        if (getDiff(p[0], x) - 2 === 0) return 0;
-
-        var percent = (getDiff(p[0], x) / 25);
-        return min + (max - (max * percent));
-      };
-
-      var x = this.powerMeter.fill.x - 1, line,
-        max = x + this.powerMeter.fill.width;
-      bmp = this.game.add.bitmapData(2, 6);
-      bmp.fill(255, 255, 255, 0.7);
-      while (x += 5, x < max) {
-        line = this.powerMeter.create(x, 9, bmp);
-        line.alpha = getAlpha(x);
-        //log(line.alpha);
-
-        //line.anchor.setTo(0.5, 0.5);
-        //line.height = 9 * line.alpha;
-        //line.y = this.powerMeter.fill.y + this.powerMeter.fill.height * 0.5;
-      }
-
-      // PowerMeter Instructions:
-      this.instructions = this.game.add.group();
-      this.instructions.hold = this.instructions.create(
-        0, 0, 'sprites', 'click_and_hold.png'
-      );
-      this.instructions.hold.anchor.setTo(0.5, 0.5);
-      this.instructions.release = this.instructions.create(
-        0, 0, 'sprites', 'release.png'
-      );
-      this.instructions.release.anchor.setTo(0.5, 0.5);
-      this.instructions.release.visible = false;
-      this.instructions.currentMessage = null;
-
-      this.instructions.position.setTo(
+    createInstructions: function() {
+      // Instructions:
+      this.instructions = new Instructions(this.game);
+      this.instructions.init(
           this.powerMeter.x - 5,
           this.game.height - 85
       );
-
-      this.instructions.visible = false;
+      this.instructions.setCurrentMessage(Instructions.MESSAGES.HOLD);
     },
 
     createTargets: function() {
@@ -337,11 +246,9 @@
       // wire up power-meter button:
       var btn = this.powerMeter.button;
 
-      btn.inputEnabled = true;
-      btn.events.onInputOver.add(this.showHandCursor, this);
-      btn.events.onInputOut.add(this.hideHandCursor, this);
-      btn.events.onInputDown.add(this.onPowerMeterClick, this);
-      btn.input.enabled = false;
+      this.powerMeter.button.events.onInputDown.add(
+        this.onPowerMeterClick, this
+      );
 
       btn = this.resetBtn;
       btn.inputEnabled = true;
@@ -389,7 +296,7 @@
     },
 
     onPowerMeterClick: function() {
-      switch (this.gameState) {
+      switch (this.model.state) {
         case Config.STATE.IDLE:
           this.startPowerMeter();
           break;
@@ -405,36 +312,29 @@
 
     startPowerMeter: function() {
 
-      if (this.gameState !== Config.STATE.IDLE) return;
+      if (this.model.state !== Config.STATE.IDLE) return;
 
-      this.gameState = Config.STATE.POWER;
+      this.model.state = Config.STATE.POWER;
       Metrics.sendCounter(Metrics.COUNTERS.POWER);
 
-      // change to release message:
-      this.showInstruction(this.instructions.release);
-
-      // start power bar animation:
-      this.powerMeter.fill.mask.scale.x = 0.01;
-      this.powerTween = this.game.add.tween(this.powerMeter.fill.mask.scale)
-        .to({x: 1}, Config.POWER_BAR_SPEED,
-            Phaser.Easing.Quadratic.InOut,
-            true, 0, Number.MAX_VALUE, true
-      );
+      // change to release message and start power meter:
+      this.instructions.setCurrentMessage(Instructions.MESSAGES.RELEASE);
+      this.powerMeter.start();
     },
 
     kick: function() {
 
       // if ball is active, ignore shoot request:
-      if (this.gameState !== Config.STATE.POWER) return;
-      this.gameState = Config.STATE.KICK;
+      if (this.model.state !== Config.STATE.POWER) return;
+      this.model.state = Config.STATE.KICK;
       Metrics.sendCounter(Metrics.COUNTERS.KICK);
       log(this + '::kick()');
 
       // disable power button:
       this.hideHandCursor();
-      this.powerMeter.button.input.enabled = false;
-      this.hideInstructions();
-      this.powerTween.stop();
+      this.powerMeter.setEnabled(false);
+      this.instructions.hide();
+      this.powerMeter.stop();
 
       // reset ball properties for kick:
       this.ball.body.allowGravity = true;
@@ -479,10 +379,10 @@
     onTargetHit: function(idx) {
       log(this + '::onTargetHit(' + idx + ')');
 
-      this.gameState = Config.STATE.RESULT;
+      this.model.state = Config.STATE.RESULT;
       Metrics.sendCounter(Metrics.COUNTERS.HIT);
 
-      this.powerMeter.resetBar();
+      this.powerMeter.reset();
       this.showTargetHit(idx);
       this.updateScoreBoard(Config.RESULT.HIT);
     },
@@ -524,10 +424,10 @@
     onTargetMiss: function() {
       log(this + '::onTargetMiss()');
 
-      this.gameState = Config.STATE.RESULT;
+      this.model.state = Config.STATE.RESULT;
       Metrics.sendCounter(Metrics.COUNTERS.MISS);
 
-      this.powerMeter.resetBar();
+      this.powerMeter.reset();
       this.updateScoreBoard(Config.RESULT.MISS);
       this.showMissSign();
     },
@@ -582,7 +482,7 @@
           this.showDude();
           this.endScreen.visible = true;
           this.gameOverButtons.visible = true;
-          this.resultMessages.show(this.score);
+          this.resultMessages.show(this.model.score);
         }, this
       );
     },
@@ -591,8 +491,7 @@
       log(this + '::hideEndScreen()');
 
       this.gameOverButtons.visible = false;
-
-      this.resetGame();
+      this.onGameComplete.dispatch();
 
       // hide overlay and message:
       var spd = 350;
@@ -636,62 +535,10 @@
       Enabler.exit('Exit:CTA');
     },
 
-    showHandCursor: function() {
-      this.game.canvas.style.cursor = 'pointer';
-    },
-
-    hideHandCursor: function() {
-      this.game.canvas.style.cursor = 'default';
-    },
-
-    showInstruction: function(msg) {
-      if (msg === this.instructions.currentMessage) return;
-
-      // show desired instruction:
-      if (this.instructions.currentMessage) {
-        this.instructions.currentMessage.visible = false;
-      }
-      this.instructions.currentMessage = msg;
-      this.instructions.currentMessage.visible = true;
-
-      if (!this.instructions.visible) {
-        this.instructions.visible = true;
-        this.instructions.scale.setTo(0, 0);
-        this.game.add.tween(this.instructions.scale).to(
-          {x: 1, y: 1}, 300, Phaser.Easing.Quadratic.Out, true
-        ).onComplete.add(this.startInstructionAnim, this);
-      }
-    },
-
-    hideInstructions: function() {
-      log(this + '::hideInstructions()');
-      this.stopInstructionAnim();
-      this.game.add.tween(this.instructions.scale).to(
-        {x: 0, y: 0}, 300, Phaser.Easing.Quadratic.Out, true
-      ).onComplete.add(
-        function() {
-          this.instructions.visible = false;
-        }, this
-      );
-    },
-
-    startInstructionAnim: function() {
-      this.instructions.anim = this.game.add.tween(this.instructions.scale)
-        .to({x: 0.9, y: 0.9}, 300,
-            Phaser.Easing.Quadratic.InOut, true, 0, Number.MAX_VALUE, true);
-    },
-
-    stopInstructionAnim: function() {
-      if (this.instructions.anim) {
-        this.instructions.anim.stop();
-        this.instructions.anim = null;
-      }
-    },
-
     reset: function() {
       log(this + '::reset()');
 
-      this.gameState = Config.STATE.RESET;
+      this.model.state = Config.STATE.RESET;
 
       // Check for game end:
       if (this.model.isGameComplete()) {
@@ -719,8 +566,7 @@
       this.ball.body.allowGravity = false;
 
       // reset power meter:
-      if (this.powerMeter.value > 0.01) this.powerMeter.resetBar();
-      this.powerMeter.button.events.onInputDown.add(this.startPowerMeter, this);
+      if (this.powerMeter.value > 0.01) this.powerMeter.reset();
 
       // drop ball from top of screen:
       this.game.add.tween(this.ball)
@@ -736,11 +582,12 @@
 
     onResetComplete: function() {
       log(this + '::onResetComplete()');
-      this.gameState = Config.STATE.IDLE;
+      this.model.state = Config.STATE.IDLE;
 
-      // enable power button:
-      this.powerMeter.button.input.enabled = true;
-      this.showInstruction(this.instructions.hold);
+      // enable power button and show hold message:
+      this.powerMeter.setEnabled(true);
+      this.instructions.setCurrentMessage(Instructions.MESSAGES.HOLD);
+      this.instructions.show();
     },
 
     getTargetHit: function() {
@@ -758,7 +605,7 @@
     },
 
     updateBall: function() {
-      if (this.gameState !== Config.STATE.KICK) return;
+      if (this.model.state !== Config.STATE.KICK) return;
 
       // Shrink ball as is nears targets:
       var shrinkage = 0.15;
@@ -768,7 +615,9 @@
 
       // drop ball trail:
       if (this.ball.x - this.ball.startPos.x > this.ball.width) {
-        var trail = this.game.add.graphics(this.ball.x, this.ball.y, this.trailPool);
+        var trail = this.game.add.graphics(
+          this.ball.x, this.ball.y, this.trailPool
+        );
         trail.beginFill(0xFFFFFF, 0.5);
         trail.drawCircle(0, 0, this.ball.width * 0.35);
         trail.scale.x = 1.5;
@@ -801,7 +650,7 @@
 
       // Update player elements:
       if(this.model.state === Config.STATE.POWER) {
-        this.player.update(this.powerMeter.value);
+        this.player.setPose(this.powerMeter.value);
       }
     },
 
@@ -812,6 +661,14 @@
         fill: colour || '#FFFFFF',
         align: align || 'left'
       };
+    },
+
+    showHandCursor: function() {
+      this.game.canvas.style.cursor = 'pointer';
+    },
+
+    hideHandCursor: function() {
+      this.game.canvas.style.cursor = 'default';
     },
 
 

@@ -13,6 +13,8 @@
 
   var Player = function(game, x, y) {
     Phaser.Sprite.call(this, game, x, y, 'sprites', 'player_0.png');
+    game.world.add(this);
+
     this.game = game;
     this.init();
   };
@@ -51,7 +53,7 @@
     this.animations.play('return');
   };
 
-  Player.prototype.update = function(power) {
+  Player.prototype.setPose = function(power) {
     var idx = Math.round(6 * power);
     this.frameName = 'player_' + idx + '.png';
   };

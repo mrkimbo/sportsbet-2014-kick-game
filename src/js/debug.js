@@ -17,7 +17,7 @@ function gameDebug() {
 
   //game.debug.spriteBounds(this.resultMessages);
 
-  game.debug.spriteBounds(this.view.player, '#CC0000', false);
+  //game.debug.spriteBounds(this.view.player, 'rgba(200,0,0,0.3)', true);
 
   //game.debug.spriteBounds(this.view.lifeMeter);
   //game.debug.spriteBounds(this.view.lifeMeter.bg, '#CC0000', false);

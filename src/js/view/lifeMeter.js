@@ -12,8 +12,9 @@
   'use strict';
 
   var LifeMeter = function(game) {
-    this.game = game;
     Phaser.Group.call(this, game);
+
+    this.game = game;
   };
   LifeMeter.prototype = Object.create(Phaser.Group.prototype);
   LifeMeter.prototype.constructor = LifeMeter;

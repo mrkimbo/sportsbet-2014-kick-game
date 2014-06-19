@@ -45,6 +45,10 @@
       case this.COUNTERS.REPLAY:
         Enabler.counter('Replay', true);
         break;
+
+      default:
+        log('Metrics::sendCounter() - unsupported counter: ' + type);
+        break;
     }
   };
 
