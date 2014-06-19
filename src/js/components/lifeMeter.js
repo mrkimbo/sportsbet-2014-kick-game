@@ -11,7 +11,7 @@
 
   'use strict';
 
-  var LifeMeter = window.LifeMeter = function(game) {
+  var LifeMeter = function(game) {
     this.game = game;
     Phaser.Group.call(this, game);
   };
@@ -73,5 +73,7 @@
   LifeMeter.prototype.toString = function() {
     return 'LifeMeter';
   };
+
+  window.LifeMeter = LifeMeter;
 
 })();

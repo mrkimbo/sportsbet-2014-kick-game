@@ -11,45 +11,55 @@
 
   'use strict';
 
-  var Player = window.Player = function(game) {
+  var Player = function(game, x, y) {
+    Phaser.Sprite.call(this, game, x, y, 'sprites', 'player_0.png');
     this.game = game;
-    Phaser.Group.call(this, game);
+    this.init();
   };
-  Player.prototype = Object.create(Phaser.Group.prototype);
+  Player.prototype = Object.create(Phaser.Sprite.prototype);
   Player.prototype.constructor = Player;
 
-  Player.prototype.init = function(x, y) {
-    this.render();
-    this.position.setTo(x, y);
-  };
+  Player.prototype.init = function() {
 
-  Player.prototype.render = function() {
-
-    this.sprite = this.create(0, 0, 'sprites', 'player_0.png');
-    this.sprite.position.setTo(
-      -125, this.ground.y - this.player.height + 2
-    );
-
-    this.player.animations.add(
+    this.animations.add(
       'idle', ['player_0.png'], 8, false, false
     );
-    this.player.animations.add(
+    this.animations.add(
       'kick',
       ['player_0.png', 'player_7.png', 'player_8.png', 'player_9.png'],
       24, false, false);
-    this.player.animations.add(
+    this.animations.add(
       'return', [
         'player_9.png', 'player_8.png', 'player_7.png', 'player_0.png'
       ], 24, false, false
     );
 
     // set initial frame:
-    this.player.animations.play('idle');
+    this.animations.play('idle');
+  };
+
+  Player.prototype.show = function() {
+    this.game.add.tween(this).to(
+      {x: 10}, 500, Phaser.Easing.Bounce.Out, true
+    );
+  };
+
+  Player.prototype.kick = function() {
+    this.animations.play('kick');
+  };
+  Player.prototype.return = function() {
+    this.animations.play('return');
+  };
+
+  Player.prototype.update = function(power) {
+    var idx = Math.round(6 * power);
+    this.frameName = 'player_' + idx + '.png';
   };
 
   Player.prototype.toString = function() {
     return 'Player';
   };
 
+  window.Player = Player;
 
 })();

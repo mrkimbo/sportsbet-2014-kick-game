@@ -11,9 +11,9 @@
 
   'use strict';
 
-  var gameView = window.GameView = function() {};
+  var GameView = function() {};
 
-  gameView.prototype = {
+  GameView.prototype = {
 
     init: function(game, model) {
       this.game = game;
@@ -59,9 +59,9 @@
     },
 
     createPlayer: function() {
-      this.player = new Player(this.game);
-      this.player.init(-125, 0);
+      this.player = new Player(this.game, 100/*-125*/, 0);
       this.player.y = this.ground.y - this.player.height + 2;
+      log(this.player);
     },
 
     createPowerMeter: function() {
@@ -369,9 +369,7 @@
       log(this + '::intro()');
 
       // show player:
-      this.game.add.tween(this.player).to(
-        {x: 10}, 500, Phaser.Easing.Bounce.Out, true
-      );
+      this.player.show();
 
       // show targets
       this.targetGroup.forEach(function(target) {
@@ -424,17 +422,6 @@
       );
     },
 
-    updatePlayerLimbs: function() {
-
-      if (this.gameState !== Config.STATE.POWER) return;
-
-      // take 0.2 off value as power meter ranges from 0.1 - 1.0
-      var idx = Math.round(6 * this.powerMeter.value);
-      this.player.frameName = 'player_' + idx + '.png';
-
-      //log(idx,this.powerMeter.value);
-    },
-
     kick: function() {
 
       // if ball is active, ignore shoot request:
@@ -455,7 +442,7 @@
       this.ball.revive();
 
       // play kick animation:
-      this.player.animations.play('kick');
+      this.player.kick();
 
       // set angle of kick:
       var angle = Config.KICK_RANGE.min +
@@ -477,7 +464,7 @@
 
       // queue up return animation:
       setTimeout(function() {
-        this.player.animations.play('return');
+        this.player.return();
       }.bind(this), 500);
     },
 
@@ -813,7 +800,9 @@
       this.updateBall();
 
       // Update player elements:
-      this.updatePlayerLimbs();
+      if(this.model.state === Config.STATE.POWER) {
+        this.player.update(this.powerMeter.value);
+      }
     },
 
     getFontStyle: function(size, colour, align) {
@@ -830,5 +819,7 @@
       return 'GameView';
     }
   };
+
+  window.GameView = GameView;
 
 })();
