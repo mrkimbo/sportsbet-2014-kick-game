@@ -5,7 +5,7 @@
  * Time: 16:37
  */
 
-/* global Enabler, studio, Phaser, log */
+/* global Enabler, Metrics, studio, Phaser, log */
 
 // Dependencies: Phaser 2.0.4 framework
 
@@ -181,11 +181,6 @@
 
       this.resetGame();
       this.playIntro();
-
-      // DEV:
-      //this.endScreen.visible = true;
-      //this.gameOverButtons.visible = true;
-      //this.resultMessages.show(1);
     },
 
     createGround: function() {
@@ -198,9 +193,9 @@
       this.ground.body.immovable = true;
 
       // Exit CTA Button
-      bmp = game.add.bitmapData(133, 32);
+      bmp = game.add.bitmapData(134, 32);
       bmp.fill(0, 0, 0, 0.1);
-      this.exitBtn = game.add.sprite(559, 58, bmp);
+      this.exitBtn = game.add.sprite(574, 63, bmp);
       this.exitBtn.angle = 9;
     },
 
@@ -590,6 +585,7 @@
       if (this.gameState !== Config.STATE.IDLE) return;
 
       this.gameState = Config.STATE.POWER;
+      Metrics.sendCounter(Metrics.COUNTERS.POWER);
 
       // change to release message:
       this.showInstruction(this.instructions.release);
@@ -619,6 +615,7 @@
       // if ball is active, ignore shoot request:
       if (this.gameState !== Config.STATE.POWER) return;
       this.gameState = Config.STATE.KICK;
+      Metrics.sendCounter(Metrics.COUNTERS.KICK);
       log(this + '::kick()');
 
       // disable power button:
@@ -671,6 +668,7 @@
       log(this + '::onTargetHit(' + idx + ')');
 
       this.gameState = Config.STATE.RESULT;
+      Metrics.sendCounter(Metrics.COUNTERS.HIT);
 
       this.powerMeter.resetBar();
       this.showTargetHit(idx);
@@ -715,6 +713,7 @@
       log(this + '::onTargetMiss()');
 
       this.gameState = Config.STATE.RESULT;
+      Metrics.sendCounter(Metrics.COUNTERS.MISS);
 
       this.powerMeter.resetBar();
       this.updateScoreBoard(Config.RESULT.MISS);
@@ -761,6 +760,8 @@
 
       this.overlay.visible = true;
       this.overlay.alpha = 0;
+
+      Metrics.sendCounter(Metrics.COUNTERS.GAME_OVER);
 
       game.add.tween(this.overlay)
         .to({alpha:1}, 200, Phaser.Easing.Quadratic.Out, true)
@@ -833,6 +834,7 @@
 
     onResetBtnClick: function() {
       this.hideEndScreen();
+      Metrics.sendCounter(Metrics.COUNTERS.REPLAY);
     },
     onExitBtnClick: function() {
       Enabler.exit('Exit:CTA');
@@ -943,6 +945,14 @@
       // enable power button:
       this.powerMeter.button.input.enabled = true;
       this.showInstruction(this.instructions.hold);
+
+      // setup for backup gif screengrab:
+      /*this.showDude();
+      this.powerMeter.visible = false;
+      this.instructions.visible = false;
+      this.lifeMeter.visible = false;
+      this.lifeMeterBg.visible = false;
+      this.targetGroup.visible = false;*/
     },
 
     resetGame: function() {
