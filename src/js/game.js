@@ -193,11 +193,10 @@
       this.ground.body.immovable = true;
 
       // Exit CTA Button
-      bmp = game.add.bitmapData(133, 32);
+      bmp = game.add.bitmapData(134, 32);
       bmp.fill(0, 0, 0, 0.1);
-      this.exitBtn = game.add.sprite(559, 58, bmp);
+      this.exitBtn = game.add.sprite(574, 63, bmp);
       this.exitBtn.angle = 9;
-      this.exitBtn.visible = false;
     },
 
     createLifeMeter: function() {
