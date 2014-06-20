@@ -10,8 +10,9 @@
 (function() {
   'use strict';
 
-  var Metrics = {};
-  Metrics.COUNTERS = {
+  var DoubleClick = {};
+
+  DoubleClick.COUNTERS = {
     POWER: 0,
     KICK: 1,
     HIT: 2,
@@ -19,9 +20,11 @@
     GAME_OVER: 4,
     REPLAY: 5
   };
+  DoubleClick.EXITS = {
+    CTA: 0
+  };
 
-  Metrics.sendCounter = function(type) {
-    log(this);
+  DoubleClick.sendCounter = function(type) {
     switch (type) {
       case this.COUNTERS.POWER:
         Enabler.counter('PowerMeterStart', true);
@@ -46,9 +49,21 @@
       case this.COUNTERS.REPLAY:
         Enabler.counter('Replay', true);
         break;
+
+      default:
+        log('Metrics::sendCounter() - unsupported counter: ' + type);
+        break;
     }
   };
 
-  window.Metrics = Metrics;
+  DoubleClick.exit = function(type) {
+    switch(type) {
+      case DoubleClick.EXITS.CTA:
+        Enabler.exit('Exit:CTA');
+        break;
+    }
+  };
+
+  window.DoubleClick = DoubleClick;
 
 })();
