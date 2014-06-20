@@ -144,7 +144,7 @@
     this.anim = null;
 
     // find nearest target point:
-    log(this.value, this.getNearestTarget(this.fill.width * this.value));
+    //log(this.value, this.getNearestTarget(this.fill.width * this.value));
   };
 
   PowerMeter.prototype.reset = function() {
