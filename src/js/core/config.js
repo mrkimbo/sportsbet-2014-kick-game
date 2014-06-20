@@ -5,14 +5,15 @@
  * Time: 16:13
  */
 
+/* global Phaser */
+
 (function() {
   'use strict';
 
-  window.Config = {
+  var Config = {
 
     GRAVITY: 980, // pixels/second/second
     KICK_SPEED: 1200,
-    TARGET_VALUE: 1000,
     POWER_BAR_SPEED: 800,
 
     ALLOW_RETINA: false,
@@ -27,11 +28,6 @@
       max: Phaser.Math.degToRad(-38)
     },
 
-    RESULT: {
-      HIT: 'hit',
-      MISS: 'miss'
-    },
-
     STATE: {
       INTRO: 'GameState:Intro',
       IDLE: 'GameState:Idle',
@@ -41,5 +37,7 @@
       RESET: 'GameState:Reset'
     }
   };
+
+  window.Config = Config;
 
 })();

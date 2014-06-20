@@ -11,8 +11,7 @@
 
   'use strict';
 
-  var GameModel = window.GameModel = function() {};
-
+  var GameModel = function() {};
   GameModel.prototype = {
 
     init: function(initialState) {
@@ -27,7 +26,7 @@
     },
 
     incrementScore: function() {
-      this._score += Config.TARGET_VALUE;
+      this._score ++;
     },
 
     isGameComplete: function() {
@@ -64,5 +63,7 @@
       return 'GameModel';
     }
   };
+
+  window.GameModel = GameModel;
 
 })();

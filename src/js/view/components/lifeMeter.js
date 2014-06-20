@@ -68,7 +68,7 @@
   };
 
   LifeMeter.prototype.reset = function() {
-    //this.results.removeAll(true);
+    this.results.removeAll(true);
   };
 
   LifeMeter.prototype.toString = function() {

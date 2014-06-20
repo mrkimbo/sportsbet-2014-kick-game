@@ -89,8 +89,19 @@
     }
   };
 
+  PowerMeter.prototype.getPointDistance = function(x1, x2) {
+    var offset = this.fill.x - 15;
+    return Math.abs(x1 - x2 - offset);
+  };
+
+  PowerMeter.prototype.getNearestTarget = function(x) {
+    for(var i=0; i<TARGET_POINTS.length; i++) {
+      if(this.getPointDistance(TARGET_POINTS[i],x) <= 20) return i;
+    }
+    return -1;
+  };
+
   PowerMeter.prototype.createMeterLines = function() {
-    // Curry some (hacky) functions to calculate line alpha:
     var offset = this.fill.x - 15;
     var getDiff = function(a, b) {
       return Math.abs(a - b - offset);
@@ -131,6 +142,9 @@
   PowerMeter.prototype.stop = function() {
     if(this.anim) this.anim.stop();
     this.anim = null;
+
+    // find nearest target point:
+    log(this.value, this.getNearestTarget(this.fill.width * this.value));
   };
 
   PowerMeter.prototype.reset = function() {

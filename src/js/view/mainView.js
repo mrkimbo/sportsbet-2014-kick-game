@@ -6,7 +6,7 @@
  */
 
 /* global Config, Phaser, LifeMeter, PowerMeter, Instructions, Player,
-   Enabler, Metrics, log, utils
+   EndScreen, DoubleClick, Enabler, log, utils
 */
 
 (function() {
@@ -35,6 +35,7 @@
       this.createTargets();
       this.createHitSprite();
       this.createBall();
+      this.createOverlay();
       this.createEndScreen();
       this.createGameElements();
 
@@ -51,9 +52,9 @@
       this.ground.body.immovable = true;
 
       // Exit CTA Button
-      bmp = this.game.add.bitmapData(133, 32);
+      bmp = this.game.add.bitmapData(134, 32);
       bmp.fill(0, 0, 0, 0.1);
-      this.exitBtn = this.game.add.sprite(559, 58, bmp);
+      this.exitBtn = this.game.add.sprite(574, 63, bmp);
       this.exitBtn.angle = 9;
       this.exitBtn.visible = false;
     },
@@ -124,6 +125,14 @@
       this.ball.kill();
     },
 
+    createOverlay: function() {
+      this.overlay = this.game.add.graphics(0, 0);
+      this.overlay.beginFill(0x000000, 0.9);
+      this.overlay.drawRect(0, 0, this.game.width, this.game.height);
+      this.overlay.alpha = 0;
+      this.overlay.visible = false;
+    },
+
     createHitSprite: function() {
       this.hitAnim = this.game.add.group();
       this.hitAnim.stars = this.hitAnim.create(0, -20, 'sprites', 'star1.png');
@@ -141,74 +150,8 @@
 
     createEndScreen: function() {
 
-      // End screen overlay:
-      this.overlay = this.game.add.graphics(0, 0);
-      this.overlay.beginFill(0x000000, 0.9);
-      this.overlay.drawRect(0, 0, this.game.width, this.game.height);
-      this.overlay.alpha = 0;
-      this.overlay.visible = false;
-
-      // End screen message:
-      this.endScreen = this.game.add.group();
-
-      this.gameOverMessage = this.endScreen.create(
-        0, 0, 'sprites', 'speech.png'
-      );
-      this.gameOverMessage.anchor.setTo(0.5);
-      this.gameOverMessage.position.setTo(
-        350, this.game.height * 0.5
-      );
-
-      // Custom messages:
-      var msg, copy = [
-        'CLOSE - HAVE ANOTHER GO!',
-        '- GOOD WORK!',
-        '- GREAT WORK!',
-        '- PERFECTION!'
-      ];
-      this.resultMessages = this.game.add.group(this.endScreen);
-      this.resultMessages.position.setTo(this.gameOverMessage.x - 92, 60);
-      for (var i = 0; i < copy.length; i++) {
-        msg = this.game.add.text(
-          0, 0, i + '/' + Config.MAX_ATTEMPTS + ' ' + copy[i],
-          this.getFontStyle('24', '#FFFFFF'),
-          this.resultMessages
-        );
-        msg.anchor.setTo(0.5, 0);
-        msg.visible = false;
-      }
-      this.resultMessages.show = function(score) {
-        this.getAt(score).visible = true;
-      };
-      this.resultMessages.hide = function() {
-        this.forEachExists(function(item) {
-          item.visible = false;
-        });
-      };
-
-      // promo copy:
-      var text = this.game.add.text(
-        this.resultMessages.x,
-        this.resultMessages.y + 40,
-        'If Australia scores a goal,\nMONEY BACK on losing ' +
-          'Head to Head bets!*',
-        this.getFontStyle('18', '#FAD701', 'center')
-      );
-      //text.stroke = '#FAD701';
-      //text.strokeThickness = 0.5;
-      text.anchor.setTo(0.5, 0);
-      this.endScreen.add(text);
-
-      // Create hit areas for buttons:
-      this.gameOverButtons = this.game.add.group();
-      var bmp = this.game.add.bitmapData(125, 38);
-      bmp.fill(0, 0, 0, 0.1);
-      this.resetBtn = this.gameOverButtons.create(195, 170, bmp);
-      this.gameOverExitButton = this.gameOverButtons.create(495, 170, bmp);
-
-      // hide everything to begin with:
-      this.endScreen.visible = false;
-      this.gameOverButtons.visible = false;
+      this.endScreen = new EndScreen(this.game);
+      this.endScreen.init(0, 0);
     },
 
     createGameElements: function() {
@@ -250,19 +193,9 @@
         this.onPowerMeterClick, this
       );
 
-      btn = this.resetBtn;
-      btn.inputEnabled = true;
-      btn.events.onInputOver.add(this.onButtonOver, this);
-      btn.events.onInputOut.add(this.onButtonOut, this);
-      btn.events.onInputDown.add(this.onResetBtnClick, this);
+      this.endScreen.onGameDecision.add(this.onEndScreenDecision, this);
 
       btn = this.exitBtn;
-      btn.inputEnabled = true;
-      btn.events.onInputOver.add(this.onButtonOver, this);
-      btn.events.onInputOut.add(this.onButtonOut, this);
-      btn.events.onInputDown.add(this.onExitBtnClick, this);
-
-      btn = this.gameOverExitButton;
       btn.inputEnabled = true;
       btn.events.onInputOver.add(this.onButtonOver, this);
       btn.events.onInputOut.add(this.onButtonOut, this);
@@ -315,7 +248,7 @@
       if (this.model.state !== Config.STATE.IDLE) return;
 
       this.model.state = Config.STATE.POWER;
-      Metrics.sendCounter(Metrics.COUNTERS.POWER);
+      DoubleClick.sendCounter(DoubleClick.COUNTERS.POWER);
 
       // change to release message and start power meter:
       this.instructions.setCurrentMessage(Instructions.MESSAGES.RELEASE);
@@ -327,11 +260,11 @@
       // if ball is active, ignore shoot request:
       if (this.model.state !== Config.STATE.POWER) return;
       this.model.state = Config.STATE.KICK;
-      Metrics.sendCounter(Metrics.COUNTERS.KICK);
+      DoubleClick.sendCounter(DoubleClick.COUNTERS.KICK);
       log(this + '::kick()');
 
       // disable power button:
-      this.hideHandCursor();
+      utils.hideHandCursor();
       this.powerMeter.setEnabled(false);
       this.instructions.hide();
       this.powerMeter.stop();
@@ -380,11 +313,12 @@
       log(this + '::onTargetHit(' + idx + ')');
 
       this.model.state = Config.STATE.RESULT;
-      Metrics.sendCounter(Metrics.COUNTERS.HIT);
+      DoubleClick.sendCounter(DoubleClick.COUNTERS.HIT);
 
       this.powerMeter.reset();
       this.showTargetHit(idx);
-      this.updateScoreBoard(Config.RESULT.HIT);
+      this.model.incrementScore();
+      this.lifeMeter.hit(this.model.attempt);
     },
 
     showTargetHit: function(targetIdx) {
@@ -425,10 +359,10 @@
       log(this + '::onTargetMiss()');
 
       this.model.state = Config.STATE.RESULT;
-      Metrics.sendCounter(Metrics.COUNTERS.MISS);
+      DoubleClick.sendCounter(DoubleClick.COUNTERS.MISS);
 
       this.powerMeter.reset();
-      this.updateScoreBoard(Config.RESULT.MISS);
+      this.lifeMeter.miss(this.model.attempt);
       this.showMissSign();
     },
 
@@ -470,19 +404,18 @@
 
       log(this + '::showEndScreen()');
 
+      DoubleClick.sendCounter(DoubleClick.COUNTERS.GAME_OVER);
+
+      // show overlay:
       this.overlay.visible = true;
       this.overlay.alpha = 0;
-
-      Metrics.sendCounter(Metrics.COUNTERS.GAME_OVER);
 
       this.game.add.tween(this.overlay)
         .to({alpha: 1}, 200, Phaser.Easing.Quadratic.Out, true)
         .onComplete.add(
         function() {
           this.showDude();
-          this.endScreen.visible = true;
-          this.gameOverButtons.visible = true;
-          this.resultMessages.show(this.model.score);
+          this.endScreen.show(this.model.score);
         }, this
       );
     },
@@ -490,7 +423,7 @@
     hideEndScreen: function() {
       log(this + '::hideEndScreen()');
 
-      this.gameOverButtons.visible = false;
+      //this.gameOverButtons.visible = false;
       this.onGameComplete.dispatch();
 
       // hide overlay and message:
@@ -506,33 +439,30 @@
         .onComplete.add(this.reset, this);
     },
 
-
-    updateScoreBoard: function(state) {
-      log(this + '::updateScoreBoard(' + state + ')');
-
-      if (state === Config.RESULT.HIT) {
-        this.model.incrementScore();
-        this.lifeMeter.hit(this.model.attempt);
-      } else {
-        this.lifeMeter.miss(this.model.attempt);
-      }
-    },
-
     onButtonOver: function(target) {
-      this.showHandCursor();
+      utils.showHandCursor();
       target.alpha = 0;
     },
     onButtonOut: function(target) {
-      this.hideHandCursor();
+      utils.hideHandCursor();
       target.alpha = 1;
     },
 
-    onResetBtnClick: function() {
-      this.hideEndScreen();
-      Metrics.sendCounter(Metrics.COUNTERS.REPLAY);
+    onEndScreenDecision: function(choice) {
+      switch(choice) {
+        case EndScreen.EVENT.EXIT:
+          this.onExitBtnClick();
+          break;
+
+        case EndScreen.EVENT.RESET:
+          DoubleClick.sendCounter(DoubleClick.COUNTERS.REPLAY);
+          this.hideEndScreen();
+          break;
+      }
     },
+
     onExitBtnClick: function() {
-      Enabler.exit('Exit:CTA');
+      DoubleClick.exit(DoubleClick.EXITS.CTA);
     },
 
     reset: function() {
@@ -553,10 +483,8 @@
       this.dude.position.setTo(this.dude.hidePos.x, this.dude.hidePos.y);
       this.dude.alpha = 1;
       this.dude.visible = false;
-      this.endScreen.alpha = 1;
-      this.endScreen.visible = false;
+      this.endScreen.hide();
       this.overlay.visible = false;
-      this.resultMessages.hide();
 
       // reset ball properties:
       this.ball.revive();
@@ -652,23 +580,6 @@
       if(this.model.state === Config.STATE.POWER) {
         this.player.setPose(this.powerMeter.value);
       }
-    },
-
-    getFontStyle: function(size, colour, align) {
-      return {
-        font: (size || '12') + 'px Open Sans',
-        //fontWeight: '700',
-        fill: colour || '#FFFFFF',
-        align: align || 'left'
-      };
-    },
-
-    showHandCursor: function() {
-      this.game.canvas.style.cursor = 'pointer';
-    },
-
-    hideHandCursor: function() {
-      this.game.canvas.style.cursor = 'default';
     },
 
 
