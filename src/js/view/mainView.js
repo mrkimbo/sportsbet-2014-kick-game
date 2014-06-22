@@ -22,6 +22,8 @@
       this.model = model;
       this.onGameComplete = new Phaser.Signal();
       this.render();
+
+      this.addListeners();
     },
 
     render: function() {
@@ -38,8 +40,6 @@
       this.createOverlay();
       this.createEndScreen();
       this.createGameElements();
-
-      this.addListeners();
     },
 
     createGround: function() {
@@ -56,7 +56,7 @@
       bmp.fill(0, 0, 0, 0.1);
       this.exitBtn = this.game.add.sprite(574, 63, bmp);
       this.exitBtn.angle = 9;
-      this.exitBtn.visible = false;
+      //this.exitBtn.visible = false;
     },
 
     createLifeMeter: function() {
