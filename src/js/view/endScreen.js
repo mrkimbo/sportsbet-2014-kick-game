@@ -29,8 +29,8 @@
     '- GREAT WORK!',
     '- PERFECTION!'
   ];
-  var PROMO = 'If Australia scores a goal,\nMONEY BACK on losing ' +
-    'Head to Head bets!*';
+  var PROMO = 'In the Semi-Finals, place a correct score bet, and if the\n' +
+    'match goes into extra time, WE\'LL REFUND YOUR BET!';
 
   EndScreen.prototype = Object.create(Phaser.Group.prototype);
   EndScreen.prototype.constructor = EndScreen;
@@ -92,7 +92,7 @@
       this.resultMessages.x,
       this.resultMessages.y + 40,
       PROMO,
-      utils.getFontStyle('18', '#FAD701', 'center')
+      utils.getFontStyle('15', '#FAD701', 'center')
     );
     text.anchor.setTo(0.5, 0);
     this.add(text);
